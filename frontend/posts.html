@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Posts - Smart Data Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<div id="globalLoader" class="loader-overlay">
+    <div class="loader"></div>
+</div>
+
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <div class="sidebar-logo-pill"></div>
+            Smart Data Dashboard
+        </div>
+        <nav class="sidebar-menu">
+            <a class="sidebar-link" href="trending.html"><span class="icon"></span>Trending</a>
+    <a class="sidebar-link" href="weather.html"><span class="icon"></span>Weather</a>
+    <a class="sidebar-link" href="movies.html"><span class="icon"></span>Movies</a>
+            <a class="sidebar-link" href="crypto.html"><span class="icon"></span>Crypto</a>
+            <a class="sidebar-link" href="metals.html"><span class="icon"></span>Metals</a>
+            <a class="sidebar-link" href="stocks.html"><span class="icon"></span>Stocks</a>
+            <a class="sidebar-link" href="mutualfunds.html"><span class="icon"></span>Mutual Funds</a>
+            <a class="sidebar-link" href="currency.html"><span class="icon"></span>Currency</a>
+            <a class="sidebar-link" href="fuel.html"><span class="icon"></span>Fuel Prices</a>
+            <a class="sidebar-link" href="budget.html"><span class="icon"></span>Budget</a>
+            <a class="sidebar-link" href="sports.html"><span class="icon"></span>Sports</a>
+                        <a class="sidebar-link" href="posts.html"><span class="icon"></span>Posts</a>
+            <a class="sidebar-link" href="profile.html"><span class="icon"></span>Profile</a>
+            </nav>
+        <div class="sidebar-footer">
+            <div>Live workspace</div>
+            <div class="sidebar-logout" id="sidebarLogout">
+                Log out
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <div class="topbar-title">Post management</div>
+                <div class="topbar-subtitle">Create, schedule and edit your social content from one place.</div>
+            </div>
+            <div class="topbar-user">
+                <div class="avatar" id="topbarAvatar">U</div>
+                <div class="avatar-label" id="topbarUserName">User</div>
+            </div>
+        </header>
+
+        <section class="section-card">
+            <div class="section-header">
+                <div>
+                    <div class="section-title">Create / schedule post</div>
+                    <div class="section-subtitle">Compose once, publish everywhere.</div>
+                </div>
+            </div>
+            <div class="section-body">
+                <form id="postForm">
+                    <div class="form-row">
+                        <div class="auth-form-group">
+                            <label class="auth-label" for="postTitle">Title</label>
+                            <input id="postTitle" class="auth-input" placeholder="Campaign headline" />
+                        </div>
+                        <div class="auth-form-group">
+                            <label class="auth-label" for="postScheduledAt">Schedule Date &amp; Time</label>
+                            <input id="postScheduledAt" class="auth-input" type="datetime-local" />
+                        </div>
+                    </div>
+                    <div class="auth-form-group">
+                        <label class="auth-label" for="postContent">Content</label>
+                        <textarea id="postContent" class="auth-input" rows="3" placeholder="Write something engaging..."></textarea>
+                    </div>
+                    <input type="hidden" id="postPlatform" value="Generic" />
+                    <button type="submit" class="auth-button" id="postSubmitBtn">Schedule Post</button>
+                    <input type="hidden" id="postId" />
+                </form>
+            </div>
+        </section>
+
+        <section class="section-card">
+            <div class="section-header">
+                <div class="section-title">Post history</div>
+                <div class="section-subtitle">Edit or remove previously scheduled or published posts.</div>
+            </div>
+            <div class="section-body">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Content</th>
+                            <th>Scheduled At</th>
+                            <th>Created</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody id="postsTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/posts.js"></script>
+</body>
+</html>
+

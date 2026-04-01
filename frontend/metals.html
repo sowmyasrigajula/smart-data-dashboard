@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Metals & Gems - Smart Data Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <style>
+        .info-bar { background:#1e293b; border-radius:10px; padding:10px 18px; font-size:12px; color:#6b7280; margin-bottom:22px; display:flex; gap:16px; flex-wrap:wrap; align-items:center; }
+        .info-bar span { color:#38bdf8; font-weight:600; }
+
+        .metals-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:22px; }
+
+        /* card base */
+        .metal-card { border-radius:16px; padding:22px; display:flex; flex-direction:column; gap:14px; }
+        .metal-card.gold24   { background:linear-gradient(150deg,#78350f,#1e293b); border:1px solid rgba(251,191,36,0.5); }
+        .metal-card.gold22   { background:linear-gradient(150deg,#92400e,#1e293b); border:1px solid rgba(245,158,11,0.45); }
+        .metal-card.gold18   { background:linear-gradient(150deg,#713f12,#1e293b); border:1px solid rgba(234,179,8,0.35); }
+        .metal-card.silver   { background:linear-gradient(150deg,#1e3a5f,#1e293b); border:1px solid rgba(148,163,184,0.4); }
+        .metal-card.diamond  { background:linear-gradient(150deg,#1e1b4b,#1e293b); border:1px solid rgba(167,139,250,0.5); }
+
+        /* header row */
+        .card-header { display:flex; justify-content:space-between; align-items:flex-start; }
+        .card-icon   { font-size:20px; line-height:1; }
+        .card-title  { font-size:14px; font-weight:800; color:#f1f5f9; }
+        .card-note   { font-size:11px; color:#6b7280; margin-top:2px; }
+        .purity-badge { font-size:11px; font-weight:700; padding:3px 10px; border-radius:20px; align-self:flex-start; }
+        .gold24 .purity-badge  { background:rgba(251,191,36,0.2); color:#fbbf24; }
+        .gold22 .purity-badge  { background:rgba(245,158,11,0.2); color:#f59e0b; }
+        .gold18 .purity-badge  { background:rgba(234,179,8,0.2);  color:#eab308; }
+        .silver  .purity-badge { background:rgba(148,163,184,0.2); color:#94a3b8; }
+        .diamond .purity-badge { background:rgba(167,139,250,0.2); color:#a78bfa; }
+
+        /* price block */
+        .price-main  { font-size:28px; font-weight:800; line-height:1.1; }
+        .gold24 .price-main  { color:#fbbf24; }
+        .gold22 .price-main  { color:#f59e0b; }
+        .gold18 .price-main  { color:#eab308; }
+        .silver  .price-main { color:#94a3b8; }
+        .diamond .price-main { color:#a78bfa; }
+        .price-label { font-size:11px; color:#6b7280; margin-bottom:2px; }
+        .price-usd   { font-size:12px; color:#475569; margin-top:2px; }
+
+        /* price grid */
+        .price-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+        .price-box  { background:rgba(0,0,0,0.2); border-radius:10px; padding:10px 12px; }
+        .price-box .lbl { font-size:10px; color:#6b7280; text-transform:uppercase; letter-spacing:.5px; margin-bottom:4px; }
+        .price-box .val { font-size:16px; font-weight:700; color:#e5e7eb; }
+        .price-box .sub { font-size:10px; color:#475569; margin-top:2px; }
+
+        /* chart */
+        .chart-tabs { display:flex; gap:6px; margin-bottom:8px; }
+        .chart-tab  { font-size:11px; padding:3px 10px; border-radius:20px; border:1px solid #334155; background:transparent; color:#6b7280; cursor:pointer; }
+        .chart-tab.active { background:#38bdf8; color:#0f172a; border-color:#38bdf8; }
+        .chart-wrap { height:130px; }
+        .chart-note { font-size:10px; color:#475569; margin-top:4px; }
+
+        .hl-row { display:flex; gap:16px; font-size:11px; }
+        .hl-high { color:#22c55e; font-weight:600; }
+        .hl-low  { color:#ef4444; font-weight:600; }
+
+        .refresh-btn { padding:6px 16px; border-radius:20px; border:1px solid #38bdf8; background:transparent; color:#38bdf8; cursor:pointer; font-size:12px; }
+        .refresh-btn:hover { background:#38bdf8; color:#0f172a; }
+        .section-label { font-size:13px; font-weight:600; color:#9ca3af; text-transform:uppercase; letter-spacing:1px; margin-bottom:16px; }
+    </style>
+</head>
+<body>
+<div id="globalLoader" class="loader-overlay"><div class="loader"></div></div>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="sidebar-logo"><div class="sidebar-logo-pill"></div>Smart Data Dashboard</div>
+        <nav class="sidebar-menu">
+            <a class="sidebar-link" href="trending.html"><span class="icon"></span>Trending</a>
+    <a class="sidebar-link" href="weather.html"><span class="icon"></span>Weather</a>
+    <a class="sidebar-link" href="movies.html"><span class="icon"></span>Movies</a>
+            <a class="sidebar-link" href="crypto.html"><span class="icon"></span>Crypto</a>
+            <a class="sidebar-link" href="metals.html"><span class="icon"></span>Metals</a>
+            <a class="sidebar-link" href="stocks.html"><span class="icon"></span>Stocks</a>
+            <a class="sidebar-link" href="mutualfunds.html"><span class="icon"></span>Mutual Funds</a>
+            <a class="sidebar-link" href="currency.html"><span class="icon"></span>Currency</a>
+            <a class="sidebar-link" href="fuel.html"><span class="icon"></span>Fuel Prices</a>
+            <a class="sidebar-link" href="budget.html"><span class="icon"></span>Budget</a>
+            <a class="sidebar-link" href="sports.html"><span class="icon"></span>Sports</a>
+                        <a class="sidebar-link" href="posts.html"><span class="icon"></span>Posts</a>
+            <a class="sidebar-link" href="profile.html"><span class="icon"></span>Profile</a>
+            </nav>
+        <div class="sidebar-footer"><div>Live workspace</div><div class="sidebar-logout" id="sidebarLogout">Log out</div></div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <div class="topbar-title">Metals & Gems</div>
+                <div class="topbar-subtitle">Live prices in a INR . 24K / 22K / 18K Gold . Silver . Diamond</div>
+            </div>
+            <div class="topbar-user">
+                <button class="refresh-btn" onclick="loadMetals()">Refresh</button>
+                <div class="avatar" id="topbarAvatar">U</div>
+                <div class="avatar-label" id="topbarUserName">User</div>
+            </div>
+        </header>
+
+        <div class="info-bar" id="infoBar">Fetching live rates...</div>
+        <div class="section-label">Today's Rates (per gram . per 10g . 7-day chart)</div>
+        <div class="metals-grid" id="metalsGrid"><p class="muted">Loading...</p></div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script>
+const chartInstances = {};
+const chartModes = {};   // symbol -> "inr"|"usd"
+let _data = [];
+
+function fmtINR(n, decimals) {
+    if (typeof n !== "number") return "N/A";
+    return "Rs." + n.toLocaleString("en-IN", {
+        minimumFractionDigits: decimals !== undefined ? decimals : 2,
+        maximumFractionDigits: decimals !== undefined ? decimals : 2
+    });
+}
+function fmtUSD(n) {
+    if (typeof n !== "number") return "";
+    return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function shortDate(d) {
+    return new Date(d + "T00:00:00").toLocaleDateString("en-IN", { month:"short", day:"numeric" });
+}
+
+const COLOR = {
+    gold24:  { bar:"rgba(251,191,36,0.7)",  line:"#fbbf24" },
+    gold22:  { bar:"rgba(245,158,11,0.7)",  line:"#f59e0b" },
+    gold18:  { bar:"rgba(234,179,8,0.7)",   line:"#eab308" },
+    silver:  { bar:"rgba(148,163,184,0.7)", line:"#94a3b8" },
+    diamond: { bar:"rgba(167,139,250,0.7)", line:"#a78bfa" },
+};
+
+function renderChart(sym, history, mode) {
+    const id = "chart_" + sym;
+    const canvas = document.getElementById(id);
+    if (!canvas || !history || !history.length) return;
+    if (chartInstances[sym]) chartInstances[sym].destroy();
+
+    const c = COLOR[sym] || { bar:"rgba(56,189,248,0.7)", line:"#38bdf8" };
+    const labels = history.map(h => shortDate(h.date));
+    const values = history.map(h => mode === "usd" ? h.price_usd : h.price_inr);
+    const maxV = Math.max(...values), minV = Math.min(...values);
+
+    chartInstances[sym] = new Chart(canvas.getContext("2d"), {
+        data: {
+            labels,
+            datasets: [
+                {
+                    type: "bar",
+                    data: values,
+                    backgroundColor: values.map(v =>
+                        v === maxV ? "rgba(34,197,94,0.85)" :
+                        v === minV ? "rgba(239,68,68,0.85)" : c.bar
+                    ),
+                    borderRadius: 4,
+                    order: 2,
+                },
+                {
+                    type: "line",
+                    data: values,
+                    borderColor: c.line,
+                    backgroundColor: "transparent",
+                    borderWidth: 2,
+                    pointRadius: 3,
+                    pointBackgroundColor: c.line,
+                    tension: 0.4,
+                    order: 1,
+                }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => " " + (mode === "usd" ? fmtUSD(ctx.parsed.y) : fmtINR(ctx.parsed.y))
+                    }
+                }
+            },
+            scales: {
+                x: { ticks: { color:"#6b7280", font:{ size:10 } }, grid:{ color:"rgba(255,255,255,0.04)" } },
+                y: {
+                    ticks: {
+                        color:"#6b7280", font:{ size:10 },
+                        callback: v => mode === "usd"
+                            ? "$" + v.toLocaleString()
+                            : "Rs." + (v >= 1000 ? (v/1000).toFixed(1)+"k" : v)
+                    },
+                    grid: { color:"rgba(255,255,255,0.04)" }
+                }
+            }
+        }
+    });
+}
+
+function switchMode(sym, mode) {
+    chartModes[sym] = mode;
+    document.querySelectorAll(".ctab-" + sym).forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+    const item = _data.find(d => d.symbol === sym);
+    if (item) renderChart(sym, item.history, mode);
+}
+
+function buildCard(item) {
+    const sym = item.symbol;
+    const cls = item.cls;
+    const mode = chartModes[sym] || "inr";
+    const hist = item.history || [];
+    const prices = hist.map(h => h.price_inr).filter(Boolean);
+    const maxINR = prices.length ? Math.max(...prices) : null;
+    const minINR = prices.length ? Math.min(...prices) : null;
+
+    // Main price display
+    const isDiamond = sym === "DIA";
+    const mainLabel = isDiamond ? "per carat" : "per gram";
+    const mainVal   = isDiamond ? item.per_carat_inr : item.per_gram_inr;
+
+    // Price boxes
+    let priceBoxes = "";
+    if (!isDiamond) {
+        priceBoxes =
+            '<div class="price-box">' +
+                '<div class="lbl">Per Gram</div>' +
+                '<div class="val">' + fmtINR(item.per_gram_inr) + '</div>' +
+                '<div class="sub">' + fmtUSD(item.per_gram_usd) + '</div>' +
+            '</div>' +
+            '<div class="price-box">' +
+                '<div class="lbl">Per 10 Grams</div>' +
+                '<div class="val">' + fmtINR(item.per_10g_inr) + '</div>' +
+                '<div class="sub">Standard tola</div>' +
+            '</div>';
+    } else {
+        priceBoxes =
+            '<div class="price-box">' +
+                '<div class="lbl">Per Carat</div>' +
+                '<div class="val">' + fmtINR(item.per_carat_inr) + '</div>' +
+                '<div class="sub">' + fmtUSD(item.per_gram_usd / 5) + ' USD</div>' +
+            '</div>' +
+            '<div class="price-box">' +
+                '<div class="lbl">Per Gram</div>' +
+                '<div class="val">' + fmtINR(item.per_gram_inr) + '</div>' +
+                '<div class="sub">5 carats/gram</div>' +
+            '</div>';
+    }
+
+    const hlRow = (maxINR && minINR) ?
+        '<div class="hl-row">' +
+            '<span class="hl-high">a - 2 7d High: ' + fmtINR(maxINR) + '</span>' +
+            '<span class="hl-low">a - 1/4 7d Low: ' + fmtINR(minINR) + '</span>' +
+        '</div>' : '';
+
+    return '<div class="metal-card ' + cls + '">' +
+        '<div class="card-header">' +
+            '<div>' +
+                '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">' +
+                    '<span class="card-icon">' + item.icon + '</span>' +
+                    '<div>' +
+                        '<div class="card-title">' + item.name + '</div>' +
+                        '<div class="card-note">' + item.note + '</div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+            '<span class="purity-badge">' + item.symbol.replace("XAU_","").replace("XAG","999") + '</span>' +
+        '</div>' +
+
+        '<div>' +
+            '<div class="price-label">' + mainLabel + '</div>' +
+            '<div class="price-main">' + fmtINR(mainVal) + '</div>' +
+            '<div class="price-usd">USD rate: 1 USD = a' + item.usd_to_inr + '</div>' +
+        '</div>' +
+
+        '<div class="price-grid">' + priceBoxes + '</div>' +
+
+        hlRow +
+
+        '<div>' +
+            '<div class="chart-tabs">' +
+                '<button class="chart-tab ctab-' + sym + ' ' + (mode==="inr"?"active":"") + '" data-mode="inr" onclick="switchMode(\'' + sym + '\',\'inr\')">INR</button>' +
+                '<button class="chart-tab ctab-' + sym + ' ' + (mode==="usd"?"active":"") + '" data-mode="usd" onclick="switchMode(\'' + sym + '\',\'usd\')">$ USD</button>' +
+            '</div>' +
+            '<div class="chart-wrap"><canvas id="chart_' + sym + '"></canvas></div>' +
+            '<div class="chart-note">7-day trend . high . low . bar + line</div>' +
+        '</div>' +
+    '</div>';
+}
+
+async function loadMetals() {
+    showLoader();
+    try {
+        const items = await apiRequest("/api/metals");
+        _data = items;
+
+        if (items.length && items[0].usd_to_inr) {
+            const src = items[0].source === "IBJA"
+                ? "IBJA (India Bullion &amp; Jewellers Association)"
+                : "fawazahmed0 (international spot)";
+            const srcColor = items[0].source === "IBJA" ? "#22c55e" : "#f59e0b";
+            document.getElementById("infoBar").innerHTML =
+                "USD/INR: <span>" + items[0].usd_to_inr + "</span>" +
+                " &nbsp;|&nbsp; Source: <span style='color:" + srcColor + "'>" + src + "</span>" +
+                " &nbsp;|&nbsp; Updated: <span>" + new Date().toLocaleTimeString() + "</span>" +
+                " &nbsp;|&nbsp; Diamond: <span>indicative 1ct G/VS2</span>" +
+                " &nbsp;|&nbsp; <span style='color:#22c55e'>Indian market rates</span>";
+        }
+
+        const grid = document.getElementById("metalsGrid");
+        grid.innerHTML = items.map(item => buildCard(item)).join("");
+
+        setTimeout(() => {
+            items.forEach(item => renderChart(item.symbol, item.history, chartModes[item.symbol] || "inr"));
+        }, 80);
+
+    } catch(e) {
+        document.getElementById("metalsGrid").innerHTML = '<p class="muted">' + e.message + '</p>';
+    } finally {
+        hideLoader();
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    requireAuth(); initUserBadge();
+    loadMetals();
+    setInterval(loadMetals, 60000);
+});
+</script>
+</body>
+</html>

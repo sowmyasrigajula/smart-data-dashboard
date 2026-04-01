@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><title>Currency Converter - Smart Data Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="stylesheet" href="css/styles.css"/>
+<style>
+.converter-box{background:#1e293b;border-radius:16px;padding:28px;max-width:520px;margin:0 auto 32px;}
+.conv-row{display:flex;gap:12px;align-items:flex-end;margin-bottom:16px;}
+.conv-field{flex:1;}
+.conv-field label{font-size:11px;color:#6b7280;display:block;margin-bottom:6px;text-transform:uppercase;}
+.conv-field input,.conv-field select{width:100%;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px 14px;color:#f1f5f9;font-size:15px;}
+.conv-result{background:#0f172a;border-radius:12px;padding:20px;text-align:center;margin-top:16px;}
+.conv-result .amount{font-size:22px;font-weight:800;color:#38bdf8;}
+.conv-result .rate{font-size:12px;color:#6b7280;margin-top:6px;}
+.swap-btn{padding:10px 14px;background:#334155;border:none;border-radius:8px;color:#f1f5f9;cursor:pointer;font-size:18px;}
+.rates-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:24px;}
+.rate-card{background:#1e293b;border-radius:10px;padding:12px 14px;border:1px solid #334155;}
+.rate-code{font-size:11px;font-weight:700;color:#38bdf8;}
+.rate-val{font-size:16px;font-weight:700;color:#f1f5f9;margin-top:4px;}
+.rate-name{font-size:10px;color:#6b7280;margin-top:2px;}
+</style>
+</head>
+<body>
+<div id="globalLoader" class="loader-overlay"><div class="loader"></div></div>
+<div class="app-shell">
+<aside class="sidebar">
+  <div class="sidebar-logo"><div class="sidebar-logo-pill"></div>Smart Data Dashboard</div>
+  <nav class="sidebar-menu">
+            <a class="sidebar-link" href="trending.html"><span class="icon"></span>Trending</a>
+    <a class="sidebar-link" href="weather.html"><span class="icon"></span>Weather</a>
+    <a class="sidebar-link" href="movies.html"><span class="icon"></span>Movies</a>
+    <a class="sidebar-link" href="crypto.html"><span class="icon"></span>Crypto</a>
+    <a class="sidebar-link" href="metals.html"><span class="icon"></span>Metals</a>
+    <a class="sidebar-link" href="stocks.html"><span class="icon"></span>Stocks</a>
+    <a class="sidebar-link" href="mutualfunds.html"><span class="icon"></span>Mutual Funds</a>
+    <a class="sidebar-link active" href="currency.html"><span class="icon"></span>Currency</a>
+    <a class="sidebar-link" href="fuel.html"><span class="icon"></span>Fuel Prices</a>
+    <a class="sidebar-link" href="budget.html"><span class="icon"></span>Budget</a>
+    <a class="sidebar-link" href="sports.html"><span class="icon"></span>Sports</a>
+        <a class="sidebar-link" href="posts.html"><span class="icon"></span>Posts</a>
+            <a class="sidebar-link" href="profile.html"><span class="icon"></span>Profile</a>
+  </nav>
+  <div class="sidebar-footer"><div>Live workspace</div><div class="sidebar-logout" id="sidebarLogout">Log out</div></div>
+</aside>
+<main class="main-content">
+  <header class="topbar">
+    <div><div class="topbar-title">Currency Converter</div><div class="topbar-subtitle">Live exchange rates . 150+ currencies . fawazahmed0</div></div>
+    <div class="topbar-user"><div class="avatar" id="topbarAvatar">U</div><div class="avatar-label" id="topbarUserName">User</div></div>
+  </header>
+  <div class="converter-box">
+    <div class="conv-row">
+      <div class="conv-field"><label>Amount</label><input type="number" id="convAmt" value="1" min="0" oninput="doConvert()"/></div>
+      <div class="conv-field"><label>From</label>
+        <select id="convFrom" onchange="doConvert()">
+          <option value="USD">USD - US Dollar</option><option value="EUR">EUR - Euro</option>
+          <option value="GBP">GBP - British Pound</option><option value="JPY">JPY - Japanese Yen</option>
+          <option value="INR" selected>INR - Indian Rupee</option><option value="AED">AED - UAE Dirham</option>
+          <option value="AUD">AUD - Australian Dollar</option><option value="CAD">CAD - Canadian Dollar</option>
+          <option value="SGD">SGD - Singapore Dollar</option><option value="CHF">CHF - Swiss Franc</option>
+          <option value="CNY">CNY - Chinese Yuan</option><option value="SAR">SAR - Saudi Riyal</option>
+        </select>
+      </div>
+      <button class="swap-btn" onclick="swapCurrencies()" title="Swap">a++</button>
+      <div class="conv-field"><label>To</label>
+        <select id="convTo" onchange="doConvert()">
+          <option value="USD" selected>USD - US Dollar</option><option value="EUR">EUR - Euro</option>
+          <option value="GBP">GBP - British Pound</option><option value="JPY">JPY - Japanese Yen</option>
+          <option value="INR">INR - Indian Rupee</option><option value="AED">AED - UAE Dirham</option>
+          <option value="AUD">AUD - Australian Dollar</option><option value="CAD">CAD - Canadian Dollar</option>
+          <option value="SGD">SGD - Singapore Dollar</option><option value="CHF">CHF - Swiss Franc</option>
+          <option value="CNY">CNY - Chinese Yuan</option><option value="SAR">SAR - Saudi Riyal</option>
+        </select>
+      </div>
+    </div>
+    <div class="conv-result" id="convResult"><div class="amount">-</div><div class="rate">Enter amount to convert</div></div>
+  </div>
+  <div style="font-size:13px;font-weight:600;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;">INR Exchange Rates</div>
+  <div class="rates-grid" id="ratesGrid"><p class="muted">Loading...</p></div>
+</main>
+</div>
+<script src="js/api.js"></script><script src="js/common.js"></script>
+<script>
+const NAMES={"USD":"US Dollar","EUR":"Euro","GBP":"British Pound","JPY":"Japanese Yen","AUD":"Australian Dollar","CAD":"Canadian Dollar","CHF":"Swiss Franc","CNY":"Chinese Yuan","SGD":"Singapore Dollar","AED":"UAE Dirham","SAR":"Saudi Riyal","HKD":"Hong Kong Dollar","NZD":"New Zealand Dollar","SEK":"Swedish Kron-,"NOK":"Norwegian Krone","MXN":"Mexican Peso","BRL":"Brazilian Real","ZAR":"South African Rand","THB":"Thai Baht","MYR":"Malaysian Ringgit"};
+let _ratesCache={};
+let _convTimer=null;
+async function loadRates(){
+  showLoader();
+  try{
+    const d=await apiRequest("/api/currency/rates?base=INR");
+    _ratesCache=d.rates||{};
+    const grid=document.getElementById("ratesGrid");
+    const popular=["USD","EUR","GBP","JPY","AED","AUD","CAD","SGD","CHF","CNY","SAR","HKD","NZD","MYR","THB","BRL"];
+    grid.innerHTML=popular.map(code=>{
+      const val=_ratesCache[code];
+      if(!val)return "";
+      return `<div class="rate-card"><div class="rate-code">${code}</div><div class="rate-val">${val.toFixed(4)}</div><div class="rate-name">${NAMES[code]||code}</div></div>`;
+    }).join("");
+  }catch(e){document.getElementById("ratesGrid").innerHTML=`<p class="muted">${e.message}</p>`;}
+  finally{hideLoader();}
+}
+function doConvert(){
+  clearTimeout(_convTimer);
+  _convTimer=setTimeout(async()=>{
+    const amt=parseFloat(document.getElementById("convAmt").value)||0;
+    const frm=document.getElementById("convFrom").value;
+    const to=document.getElementById("convTo").value;
+    if(!amt){document.getElementById("convResult").innerHTML='<div class="amount">-</div><div class="rate">Enter amount</div>';return;}
+    try{
+      const d=await apiRequest(`/api/currency/convert?from=${frm}&to=${to}&amount=${amt}`);
+      document.getElementById("convResult").innerHTML=
+        `<div class="amount">${d.to} ${d.result.toLocaleString("en-IN",{maximumFractionDigits:4})}</div>`+
+        `<div class="rate">1 ${frm} = ${d.rate} ${to} &nbsp;.&nbsp; Rate updated live</div>`;
+    }catch(e){}
+  },400);
+}
+function swapCurrencies(){
+  const f=document.getElementById("convFrom"),t=document.getElementById("convTo");
+  [f.value,t.value]=[t.value,f.value];
+  doConvert();
+}
+document.addEventListener("DOMContentLoaded",()=>{requireAuth();initUserBadge();loadRates();doConvert();});
+</script>
+</body></html>

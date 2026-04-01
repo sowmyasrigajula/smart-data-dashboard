@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><title>Movies &amp; Entertainment - Smart Data Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="stylesheet" href="css/styles.css"/>
+<style>
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.mv-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;}
+.mv-tab{padding:8px 20px;border-radius:20px;border:1px solid #1e293b;background:transparent;color:#9ca3af;cursor:pointer;font-size:13px;font-weight:600;transition:all .2s;}
+.mv-tab.active{background:#38bdf8;color:#0f172a;border-color:#38bdf8;}
+.mv-tab:hover:not(.active){border-color:#38bdf8;color:#38bdf8;}
+.lang-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;padding:12px 14px;background:#0f172a;border:1px solid #1e293b;border-radius:12px;}
+.lang-pill{padding:5px 14px;border-radius:20px;border:1px solid #1e293b;background:transparent;color:#6b7280;cursor:pointer;font-size:11px;font-weight:600;transition:all .2s;}
+.lang-pill.active{background:#7c3aed;color:#fff;border-color:#7c3aed;}
+.lang-pill:hover:not(.active){border-color:#7c3aed;color:#a78bfa;}
+.mv-search{display:flex;gap:10px;margin-bottom:20px;}
+.mv-search input{flex:1;background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:10px 16px;color:#f1f5f9;font-size:14px;outline:none;transition:border-color .2s;}
+.mv-search input:focus{border-color:#38bdf8;}
+.mv-search button{padding:10px 20px;border-radius:12px;border:none;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer;font-size:13px;}
+.mv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:18px;margin-bottom:28px;}
+.mv-card{background:#0f172a;border:1px solid #1e293b;border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s;animation:fadeUp .4s ease both;display:flex;flex-direction:column;}
+.mv-card:hover{transform:translateY(-5px);border-color:#38bdf8;box-shadow:0 8px 32px rgba(56,189,248,.15);}
+.mv-poster{width:100%;aspect-ratio:2/3;object-fit:cover;background:#1e293b;display:block;}
+.mv-poster-ph{width:100%;aspect-ratio:2/3;background:linear-gradient(135deg,#1e293b,#0f172a);display:flex;align-items:center;justify-content:center;font-size:22px;}
+.mv-info{padding:10px;flex:1;display:flex;flex-direction:column;gap:4px;}
+.mv-title{font-size:12px;font-weight:700;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mv-meta{display:flex;justify-content:space-between;align-items:center;}
+.mv-rating{font-size:11px;color:#f59e0b;font-weight:700;}
+.mv-lang-badge{font-size:9px;padding:2px 7px;border-radius:10px;background:rgba(124,58,237,.2);color:#a78bfa;font-weight:700;}
+.mv-date{font-size:10px;color:#6b7280;}
+.mv-actions{display:flex;gap:6px;margin-top:auto;padding-top:6px;}
+.mv-like-btn{flex:1;padding:6px;border-radius:8px;border:1px solid #1e293b;background:transparent;color:#6b7280;cursor:pointer;font-size:11px;font-weight:700;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:4px;}
+.mv-like-btn.liked{background:rgba(239,68,68,.15);border-color:#ef4444;color:#ef4444;}
+.mv-like-btn:hover:not(.liked){border-color:#ef4444;color:#ef4444;}
+.mv-book-btn{flex:1;padding:6px;border-radius:8px;border:none;background:linear-gradient(90deg,#e11d48,#7c3aed);color:#fff;font-size:10px;font-weight:700;cursor:pointer;transition:opacity .2s;}
+.mv-book-btn:hover{opacity:.85;}
+.booking-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px;padding:12px 16px;background:#0f172a;border:1px solid #1e293b;border-radius:14px;align-items:center;}
+.book-plat{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;border:1px solid;background:transparent;cursor:pointer;font-size:12px;font-weight:600;text-decoration:none;transition:all .2s;}
+.book-plat:hover{transform:translateY(-2px);}
+.mv-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px);}
+.mv-modal{background:#0f172a;border:1px solid #1e293b;border-radius:20px;max-width:720px;width:100%;max-height:90vh;overflow-y:auto;animation:fadeUp .3s ease;position:relative;}
+.mv-modal-bd{width:100%;height:210px;object-fit:cover;border-radius:20px 20px 0 0;background:#1e293b;}
+.mv-modal-body{padding:22px;}
+.mv-modal-title{font-size:22px;font-weight:800;color:#f1f5f9;margin-bottom:3px;}
+.mv-modal-tagline{font-size:13px;color:#6b7280;font-style:italic;margin-bottom:12px;}
+.mv-modal-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+.mv-badge{padding:3px 10px;border-radius:10px;font-size:11px;font-weight:700;}
+.mv-badge.rt{background:rgba(245,158,11,.2);color:#f59e0b;}
+.mv-badge.lg{background:rgba(124,58,237,.2);color:#a78bfa;}
+.mv-badge.gn{background:rgba(56,189,248,.15);color:#38bdf8;}
+.mv-badge.tm{background:rgba(34,197,94,.15);color:#22c55e;}
+.mv-overview{font-size:13px;color:#94a3b8;line-height:1.7;margin-bottom:16px;}
+.cast-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin-bottom:16px;}
+.cast-chip{text-align:center;min-width:68px;}
+.cast-photo{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#1e293b;margin:0 auto 4px;}
+.cast-name{font-size:10px;color:#e5e7eb;font-weight:600;}
+.cast-char{font-size:9px;color:#6b7280;}
+.book-section{background:#1e293b;border-radius:14px;padding:14px;margin-bottom:14px;}
+.book-links{display:flex;gap:8px;flex-wrap:wrap;}
+.book-link{display:flex;align-items:center;gap:5px;padding:8px 16px;border-radius:10px;text-decoration:none;font-size:12px;font-weight:700;transition:all .2s;}
+.book-link:hover{transform:translateY(-2px);opacity:.9;}
+.book-link.bms{background:#e11d48;color:#fff;}
+.book-link.pvr{background:#7c3aed;color:#fff;}
+.book-link.inox{background:#0284c7;color:#fff;}
+.book-link.cin{background:#059669;color:#fff;}
+.book-link.goo{background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;}
+.mv-close{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.6);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;z-index:10;}
+.modal-like-btn{display:flex;align-items:center;gap:8px;padding:10px 20px;border-radius:12px;border:1px solid #1e293b;background:transparent;color:#9ca3af;cursor:pointer;font-size:14px;font-weight:700;transition:all .2s;margin-bottom:14px;}
+.modal-like-btn.liked{background:rgba(239,68,68,.15);border-color:#ef4444;color:#ef4444;}
+.modal-like-btn:hover:not(.liked){border-color:#ef4444;color:#ef4444;}
+.trend-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:24px;}
+.trend-card{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:14px;display:flex;gap:12px;align-items:center;animation:fadeUp .4s ease both;cursor:pointer;transition:border-color .2s;}
+.trend-card:hover{border-color:#f59e0b;}
+.trend-rank{font-size:22px;font-weight:900;color:#334155;min-width:28px;text-align:center;}
+.trend-rank.top3{color:#f59e0b;}
+.trend-poster{width:44px;height:60px;border-radius:8px;object-fit:cover;background:#1e293b;flex-shrink:0;}
+.trend-info{flex:1;min-width:0;}
+.trend-title{font-size:12px;font-weight:700;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.trend-likes{font-size:13px;font-weight:800;color:#ef4444;margin-top:3px;}
+.trend-lang{font-size:10px;color:#6b7280;}
+.upcoming-scroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;margin-bottom:24px;scrollbar-width:thin;}
+.up-card{min-width:140px;background:#0f172a;border:1px solid #1e293b;border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color .2s,transform .2s;flex-shrink:0;}
+.up-card:hover{border-color:#f59e0b;transform:translateY(-3px);}
+.up-poster{width:100%;height:190px;object-fit:cover;background:#1e293b;}
+.up-info{padding:8px;}
+.up-title{font-size:11px;font-weight:700;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.up-date{font-size:10px;color:#f59e0b;margin-top:2px;}
+.sec-label{font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;}
+@media(max-width:600px){.mv-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));}}
+</style>
+</head>
+<body>
+<div id="globalLoader" class="loader-overlay"><div class="loader"></div></div>
+<div class="app-shell">
+<aside class="sidebar">
+  <div class="sidebar-logo"><div class="sidebar-logo-pill"></div>Smart Data Dashboard</div>
+  <nav class="sidebar-menu">
+    <a class="sidebar-link" href="trending.html"><span class="icon"></span>Trending</a>
+    <a class="sidebar-link" href="weather.html"><span class="icon"></span>Weather</a>
+    <a class="sidebar-link active" href="movies.html"><span class="icon"></span>Movies</a>
+    <a class="sidebar-link" href="crypto.html"><span class="icon"></span>Crypto</a>
+    <a class="sidebar-link" href="metals.html"><span class="icon"></span>Metals</a>
+    <a class="sidebar-link" href="stocks.html"><span class="icon"></span>Stocks</a>
+    <a class="sidebar-link" href="mutualfunds.html"><span class="icon"></span>Mutual Funds</a>
+    <a class="sidebar-link" href="currency.html"><span class="icon"></span>Currency</a>
+    <a class="sidebar-link" href="fuel.html"><span class="icon"></span>Fuel Prices</a>
+    <a class="sidebar-link" href="budget.html"><span class="icon"></span>Budget</a>
+    <a class="sidebar-link" href="sports.html"><span class="icon"></span>Sports</a>
+        <a class="sidebar-link" href="posts.html"><span class="icon"></span>Posts</a>
+            <a class="sidebar-link" href="profile.html"><span class="icon"></span>Profile</a>
+  </nav>
+  <div class="sidebar-footer"><div>Live workspace</div><div class="sidebar-logout" id="sidebarLogout">Log out</div></div>
+</aside>
+<main class="main-content" style="padding:20px 24px;gap:0;">
+  <header class="topbar" style="margin-bottom:20px;">
+    <div>
+      <div class="topbar-title" style="font-size:1.5rem;">Movies &amp; Entertainment</div>
+      <div class="topbar-subtitle">Trending . Now Playing . Upcoming . Like to track . Book Tickets</div>
+    </div>
+    <div class="topbar-user">
+      <div class="avatar" id="topbarAvatar">U</div>
+      <div class="avatar-label" id="topbarUserName">User</div>
+    </div>
+  </header>
+
+  <!-- Booking bar -->
+  <div class="booking-bar">
+    <span style="font-size:11px;color:#6b7280;font-weight:700;text-transform:uppercase;letter-spacing:.8px;">Book Tickets:</span>
+    <a class="book-plat" href="https://in.bookmyshow.com/explore/movies" target="_blank" style="border-color:#e11d48;color:#e11d48;">BookMyShow</a>
+    <a class="book-plat" href="https://www.pvrcinemas.com/movies/now-showing" target="_blank" style="border-color:#7c3aed;color:#a78bfa;">PVR Cinemas</a>
+    <a class="book-plat" href="https://www.inoxmovies.com/movies/now-showing" target="_blank" style="border-color:#0284c7;color:#38bdf8;">INOX</a>
+    <a class="book-plat" href="https://www.cinepolisindia.com/movies" target="_blank" style="border-color:#059669;color:#22c55e;">Cinepolis</a>
+  </div>
+
+  <!-- Search -->
+  <div class="mv-search">
+    <input id="searchInput" placeholder="Search movies, TV shows..."/>
+    <button onclick="doSearch()">Search</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="mv-tabs">
+    <button class="mv-tab active" data-tab="trending" data-time="week" onclick="switchTab(this,'trending','week')">Trending Week</button>
+    <button class="mv-tab" data-tab="trending" data-time="day" onclick="switchTab(this,'trending','day')">Trending Today</button>
+    <button class="mv-tab" data-tab="nowplaying" data-time="" onclick="switchTab(this,'nowplaying','')">Now Playing</button>
+    <button class="mv-tab" data-tab="upcoming" data-time="" onclick="switchTab(this,'upcoming','')">Upcoming</button>
+    <button class="mv-tab" data-tab="tv" data-time="week" onclick="switchTab(this,'tv','week')">Trending TV</button>
+    <button class="mv-tab" data-tab="liked" data-time="" onclick="switchTab(this,'liked','')">Our Trending</button>
+    <button class="mv-tab" data-tab="mine" data-time="" onclick="switchTab(this,'mine','')">My Likes</button>
+  </div>
+
+  <!-- Language filter -->
+  <div class="lang-pills" id="langPills"></div>
+
+  <!-- Content area -->
+  <div id="mvContent"></div>
+
+  <!-- Upcoming strip -->
+  <div id="upcomingSection" style="display:none;">
+    <div class="sec-label">Coming Soon</div>
+    <div class="upcoming-scroll" id="upcomingScroll"></div>
+  </div>
+</main>
+</div>
+
+<!-- Modal -->
+<div id="mvModal" class="mv-modal-overlay" style="display:none;" onclick="if(event.target===this)closeModal()">
+  <div class="mv-modal">
+    <button class="mv-close" onclick="closeModal()">X</button>
+    <img id="modalBd" class="mv-modal-bd" src="" alt="" onerror="this.style.display='none'"/>
+    <div class="mv-modal-body">
+      <div class="mv-modal-title" id="modalTitle">Loading...</div>
+      <div class="mv-modal-tagline" id="modalTagline"></div>
+      <div class="mv-modal-meta" id="modalMeta"></div>
+      <button class="modal-like-btn" id="modalLikeBtn" onclick="toggleModalLike()">Like &nbsp;<span id="modalLikeCount">0</span> likes</button>
+      <div class="mv-overview" id="modalOverview"></div>
+      <div id="modalTrailer" style="margin-bottom:14px;"></div>
+      <div id="modalCast" style="margin-bottom:14px;"></div>
+      <div class="book-section">
+        <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;">Book Tickets Now</div>
+        <div class="book-links" id="modalBookLinks"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/api.js"></script><script src="js/common.js"></script>
+<script>
+const LANGS = {"en":"English","hi":"Hindi","ta":"Tamil","te":"Telugu","ml":"Malayalam","kn":"Kannada","bn":"Bengali","mr":"Marathi","ko":"Korean","ja":"Japanese","fr":"French","es":"Spanish","de":"German","zh":"Chinese"};
+
+let _tab="trending", _time="week", _lang="en", _page=1, _totalPages=1;
+let _modalId=null, _modalData=null;
+const _likeCache = {};
+
+function buildLangPills() {
+  const hide = ["liked","mine"].includes(_tab);
+  const el = document.getElementById("langPills");
+  el.style.display = hide ? "none" : "flex";
+  el.innerHTML = Object.entries(LANGS).map(([code,name])=>
+    `<button class="lang-pill ${code===_lang?"active":""}" onclick="setLang('${code}')">${name}</button>`
+  ).join("");
+}
+
+function setLang(code) { _lang=code; _page=1; buildLangPills(); loadTab(); }
+
+function switchTab(btn, tab, time) {
+  _tab=tab; _time=time; _page=1;
+  document.querySelectorAll(".mv-tab").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("upcomingSection").style.display = ["trending","tv"].includes(tab) ? "block" : "none";
+  buildLangPills();
+  loadTab();
+}
+
+async function loadTab() {
+  const el = document.getElementById("mvContent");
+  el.innerHTML = '<p class="muted" style="padding:20px 0">Loading...</p>';
+  showLoader();
+  try {
+    if (_tab === "liked") { await loadLikedTrending(); return; }
+    if (_tab === "mine")  { await loadMyLikes(); return; }
+    let url;
+    if (_tab==="trending")    url=`/api/movies/trending?media=movie&time=${_time}&page=${_page}&lang=${_lang}`;
+    else if (_tab==="tv")     url=`/api/movies/trending?media=tv&time=${_time}&page=${_page}&lang=${_lang}`;
+    else if (_tab==="nowplaying") url=`/api/movies/nowplaying?region=IN&lang=${_lang}`;
+    else if (_tab==="upcoming")   url=`/api/movies/upcoming?region=IN&lang=${_lang}`;
+    const data = await apiRequest(url);
+    _totalPages = data.total_pages || 1;
+    renderGrid(data.results||[], _page>1);
+  } catch(e) {
+    el.innerHTML = `<p class="muted" style="color:#ef4444">Error: ${e.message}</p>`;
+  } finally { hideLoader(); }
+}
+
+function esc(s) { return (s||"").replace(/'/g,"\\'").replace(/"/g,"&quot;"); }
+
+function renderGrid(movies, append) {
+  const html = `<div class="mv-grid" id="mvGrid">${
+    movies.map((m,i)=>{
+      const lc = _likeCache[m.id] || {};
+      return `<div class="mv-card" style="animation-delay:${(i%20)*0.04}s">
+        <div onclick="openModal(${m.id},'${m.media_type||"movie"}')">
+          ${m.poster?`<img class="mv-poster" src="${m.poster}" alt="${esc(m.title)}" loading="lazy"/>`:`<div class="mv-poster-ph">&#127916;</div>`}
+        </div>
+        <div class="mv-info">
+          <div class="mv-title" title="${esc(m.title)}" onclick="openModal(${m.id},'${m.media_type||"movie"}')">${m.title}</div>
+          <div class="mv-meta">
+            <span class="mv-rating">&#9733; ${m.rating}</span>
+            <span class="mv-lang-badge">${m.language}</span>
+          </div>
+          <div class="mv-date">${m.release||""}</div>
+          <div class="mv-actions">
+            <button class="mv-like-btn ${lc.liked?"liked":""}" id="likeBtn_${m.id}"
+              onclick="event.stopPropagation();toggleLike(${m.id},'${esc(m.title)}','${m.poster||""}','${m.lang_code||""}')">
+              &#10084; <span id="likeCnt_${m.id}">${lc.likes||0}</span>
+            </button>
+            <button class="mv-book-btn" onclick="event.stopPropagation();window.open('https://in.bookmyshow.com/explore/movies?q=${encodeURIComponent(m.title)}','_blank')">Book</button>
+          </div>
+        </div>
+      </div>`;
+    }).join("") || '<p class="muted">No results found</p>'
+  }</div>
+  ${_page < _totalPages && !["upcoming","nowplaying"].includes(_tab) ? `<div style="text-align:center;margin-bottom:20px;"><button onclick="loadMore()" style="padding:9px 28px;border-radius:20px;border:1px solid #334155;background:transparent;color:#9ca3af;cursor:pointer;font-size:13px;">Load More</button></div>` : ""}`;
+  const el = document.getElementById("mvContent");
+  el.innerHTML = html;
+  fetchLikeCounts(movies.map(m=>m.id));
+}
+
+async function fetchLikeCounts(ids) {
+  for (const id of ids.slice(0,20)) {
+    if (_likeCache[id] !== undefined) continue;
+    try {
+      const d = await apiRequest(`/api/movies/${id}/like`);
+      _likeCache[id] = {liked: d.liked, likes: d.likes};
+      const btn = document.getElementById(`likeBtn_${id}`);
+      const cnt = document.getElementById(`likeCnt_${id}`);
+      if (btn) btn.classList.toggle("liked", d.liked);
+      if (cnt) cnt.textContent = d.likes;
+    } catch(e) {}
+  }
+}
+
+function loadMore() { _page++; loadTab(); }
+
+async function loadLikedTrending() {
+  try {
+    const data = await apiRequest("/api/movies/liked/trending");
+    const rows = data.trending || [];
+    const medals = ["#1","#2","#3"];
+    const html = rows.length ? `
+      <div style="margin-bottom:14px;padding:12px 16px;background:#0f172a;border:1px solid rgba(239,68,68,.3);border-radius:12px;font-size:13px;color:#94a3b8;">
+        Movies ranked by how many users liked them. Like any movie to influence the trending list!
+      </div>
+      <div class="trend-grid">${rows.map((r,i)=>`
+        <div class="trend-card" style="animation-delay:${i*0.04}s" onclick="openModal(${r.movie_id})">
+          <div class="trend-rank ${i<3?"top3":""}">${medals[i]||"#"+(i+1)}</div>
+          ${r.movie_poster?`<img class="trend-poster" src="${r.movie_poster}" alt="${esc(r.movie_title)}" loading="lazy"/>`:`<div class="trend-poster" style="display:flex;align-items:center;justify-content:center;font-size:20px;">&#127916;</div>`}
+          <div class="trend-info">
+            <div class="trend-title">${r.movie_title}</div>
+            <div class="trend-likes">&#10084; ${r.like_count} like${r.like_count!=1?"s":""}</div>
+            <div class="trend-lang">${LANGS[r.lang_code]||r.lang_code||""}</div>
+          </div>
+          <button class="mv-like-btn ${r.liked_by_me?"liked":""}" style="min-width:36px;padding:6px;"
+            onclick="event.stopPropagation();toggleLike(${r.movie_id},'${esc(r.movie_title)}','${r.movie_poster||""}','${r.lang_code||""}')">
+            &#10084;
+          </button>
+        </div>`).join("")}
+      </div>` : `<div style="text-align:center;padding:40px;color:#6b7280;">No likes yet - go like some movies to see them here!</div>`;
+    document.getElementById("mvContent").innerHTML = html;
+  } catch(e) {
+    document.getElementById("mvContent").innerHTML = `<p class="muted" style="color:#ef4444">${e.message}</p>`;
+  } finally { hideLoader(); }
+}
+
+async function loadMyLikes() {
+  try {
+    const data = await apiRequest("/api/movies/liked/mine");
+    const rows = data.liked || [];
+    const html = rows.length ? `
+      <div class="mv-grid">${rows.map((r,i)=>`
+        <div class="mv-card" style="animation-delay:${i*0.04}s" onclick="openModal(${r.movie_id})">
+          ${r.movie_poster?`<img class="mv-poster" src="${r.movie_poster}" alt="${esc(r.movie_title)}" loading="lazy"/>`:`<div class="mv-poster-ph">&#127916;</div>`}
+          <div class="mv-info">
+            <div class="mv-title">${r.movie_title}</div>
+            <div class="mv-date">${LANGS[r.lang_code]||""}</div>
+            <div class="mv-actions">
+              <button class="mv-like-btn liked" onclick="event.stopPropagation();toggleLike(${r.movie_id},'${esc(r.movie_title)}','${r.movie_poster||""}','${r.lang_code||""}')">&#10084; Liked</button>
+              <button class="mv-book-btn" onclick="event.stopPropagation();window.open('https://in.bookmyshow.com/explore/movies?q=${encodeURIComponent(r.movie_title)}','_blank')">Book</button>
+            </div>
+          </div>
+        </div>`).join("")}
+      </div>` : `<div style="text-align:center;padding:40px;color:#6b7280;">You haven't liked any movies yet!</div>`;
+    document.getElementById("mvContent").innerHTML = html;
+  } catch(e) {
+    document.getElementById("mvContent").innerHTML = `<p class="muted" style="color:#ef4444">${e.message}</p>`;
+  } finally { hideLoader(); }
+}
+
+async function toggleLike(id, title, poster, langCode) {
+  try {
+    const d = await apiRequest(`/api/movies/${id}/like`, {
+      method:"POST", body: JSON.stringify({title, poster, lang_code: langCode})
+    });
+    _likeCache[id] = {liked: d.action==="liked", likes: d.likes};
+    const btn = document.getElementById(`likeBtn_${id}`);
+    const cnt = document.getElementById(`likeCnt_${id}`);
+    if (btn) btn.classList.toggle("liked", d.action==="liked");
+    if (cnt) cnt.textContent = d.likes;
+    if (_modalId === id) {
+      const mlb = document.getElementById("modalLikeBtn");
+      const mlc = document.getElementById("modalLikeCount");
+      if (mlb) mlb.classList.toggle("liked", d.action==="liked");
+      if (mlc) mlc.textContent = d.likes;
+    }
+    if (_tab === "liked" || _tab === "mine") loadTab();
+  } catch(e) { console.error(e); }
+}
+
+async function toggleModalLike() {
+  if (!_modalId || !_modalData) return;
+  await toggleLike(_modalId, _modalData.title, _modalData.poster||"", _modalData.lang_code||"");
+}
+
+async function openModal(id, mediaType) {
+  if (!id) return;
+  _modalId = id;
+  document.getElementById("mvModal").style.display = "flex";
+  document.getElementById("modalTitle").textContent = "Loading...";
+  ["modalTagline","modalMeta","modalOverview","modalTrailer","modalCast","modalBookLinks"].forEach(i=>document.getElementById(i).innerHTML="");
+  document.getElementById("modalLikeBtn").className = "modal-like-btn";
+  document.getElementById("modalLikeCount").textContent = "0";
+  try {
+    const [m, likeData] = await Promise.all([
+      apiRequest(`/api/movies/${id}`),
+      apiRequest(`/api/movies/${id}/like`)
+    ]);
+    _modalData = m;
+    _likeCache[id] = {liked: likeData.liked, likes: likeData.likes};
+    document.getElementById("modalBd").src = m.backdrop||"";
+    document.getElementById("modalTitle").textContent = m.title;
+    document.getElementById("modalTagline").textContent = m.tagline||"";
+    document.getElementById("modalMeta").innerHTML = [
+      m.rating?`<span class="mv-badge rt">&#9733; ${m.rating} (${(m.votes||0).toLocaleString()} votes)</span>`:"",
+      m.language?`<span class="mv-badge lg">${m.language}</span>`:"",
+      m.runtime?`<span class="mv-badge tm">${m.runtime} min</span>`:"",
+      ...(m.genres||[]).map(g=>`<span class="mv-badge gn">${g}</span>`)
+    ].filter(Boolean).join("");
+    document.getElementById("modalOverview").textContent = m.overview||"No description available.";
+    const mlb = document.getElementById("modalLikeBtn");
+    mlb.classList.toggle("liked", likeData.liked);
+    document.getElementById("modalLikeCount").textContent = likeData.likes;
+    if (m.trailer_embed) {
+      document.getElementById("modalTrailer").innerHTML =
+        `<div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;">Trailer</div>
+         <iframe width="100%" height="200" src="${m.trailer_embed}" frameborder="0" allowfullscreen style="border-radius:10px;"></iframe>`;
+    }
+    if ((m.cast||[]).length) {
+      document.getElementById("modalCast").innerHTML =
+        `<div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;">Cast</div>
+         <div class="cast-row">${m.cast.map(c=>`
+           <div class="cast-chip">
+             ${c.photo?`<img class="cast-photo" src="${c.photo}" alt="${esc(c.name)}" loading="lazy"/>`:`<div class="cast-photo" style="display:flex;align-items:center;justify-content:center;font-size:20px;">&#128100;</div>`}
+             <div class="cast-name">${c.name}</div>
+             <div class="cast-char">${c.character}</div>
+           </div>`).join("")}
+         </div>`;
+    }
+    const t = encodeURIComponent(m.title);
+    document.getElementById("modalBookLinks").innerHTML = `
+      <a class="book-link bms" href="https://in.bookmyshow.com/explore/movies?q=${t}" target="_blank">BookMyShow</a>
+      <a class="book-link pvr" href="https://www.pvrcinemas.com/movies/now-showing" target="_blank">PVR</a>
+      <a class="book-link inox" href="https://www.inoxmovies.com/movies/now-showing" target="_blank">INOX</a>
+      <a class="book-link cin" href="https://www.cinepolisindia.com/movies" target="_blank">Cinepolis</a>
+      <a class="book-link goo" href="https://www.google.com/search?q=${t}+book+tickets+online" target="_blank">Google</a>`;
+  } catch(e) {
+    document.getElementById("modalTitle").textContent = "Failed to load";
+  }
+}
+
+function closeModal() {
+  document.getElementById("mvModal").style.display = "none";
+  const iframe = document.querySelector("#modalTrailer iframe");
+  if (iframe) iframe.src = iframe.src;
+}
+
+async function doSearch() {
+  const q = document.getElementById("searchInput").value.trim();
+  if (!q) return;
+  showLoader();
+  document.getElementById("upcomingSection").style.display = "none";
+  document.getElementById("mvContent").innerHTML = '<p class="muted">Searching...</p>';
+  try {
+    const data = await apiRequest(`/api/movies/search?q=${encodeURIComponent(q)}&lang=${_lang}`);
+    renderGrid(data.results||[], false);
+  } catch(e) {
+    document.getElementById("mvContent").innerHTML = `<p class="muted" style="color:#ef4444">${e.message}</p>`;
+  } finally { hideLoader(); }
+}
+
+async function loadUpcoming() {
+  try {
+    const data = await apiRequest("/api/movies/upcoming?region=IN");
+    document.getElementById("upcomingScroll").innerHTML = (data.results||[]).slice(0,15).map(m=>`
+      <div class="up-card" onclick="openModal(${m.id})">
+        ${m.poster?`<img class="up-poster" src="${m.poster}" alt="${esc(m.title)}" loading="lazy"/>`:`<div class="up-poster" style="display:flex;align-items:center;justify-content:center;font-size:20px;">&#127916;</div>`}
+        <div class="up-info">
+          <div class="up-title">${m.title}</div>
+          <div class="up-date">${m.release||""}</div>
+        </div>
+      </div>`).join("");
+  } catch(e) {}
+}
+
+document.getElementById("searchInput").addEventListener("keydown", e => { if(e.key==="Enter") doSearch(); });
+
+document.addEventListener("DOMContentLoaded", () => {
+  requireAuth(); initUserBadge();
+  buildLangPills();
+  loadTab();
+  loadUpcoming();
+});
+</script>
+</body>
+</html>

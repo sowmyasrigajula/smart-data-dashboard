@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><title>Stocks - Smart Data Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="stylesheet" href="css/styles.css"/>
+<style>
+.idx-bar{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:22px;}
+.idx-card{background:#1e293b;border-radius:12px;padding:14px 20px;min-width:180px;border:1px solid #334155;}
+.idx-name{font-size:11px;color:#6b7280;margin-bottom:4px;}
+.idx-val{font-size:22px;font-weight:800;color:#f1f5f9;}
+.idx-chg{font-size:12px;margin-top:3px;}
+.up{color:#22c55e;} .dn{color:#ef4444;}
+.search-bar{display:flex;gap:10px;margin-bottom:20px;}
+.search-bar input{flex:1;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:8px 14px;color:#f1f5f9;font-size:13px;}
+.search-bar button{padding:8px 18px;border-radius:8px;background:#38bdf8;border:none;color:#0f172a;font-weight:700;cursor:pointer;}
+.stocks-table{width:100%;border-collapse:collapse;}
+.stocks-table th{text-align:left;font-size:11px;color:#6b7280;padding:8px 12px;border-bottom:1px solid #1e293b;text-transform:uppercase;}
+.stocks-table td{padding:10px 12px;border-bottom:1px solid #1e293b;font-size:13px;color:#e5e7eb;}
+.stocks-table tr:hover td{background:#1e293b;}
+.sym-badge{font-size:11px;font-weight:700;background:#0f172a;padding:2px 8px;border-radius:6px;color:#38bdf8;}
+.spark{height:32px;width:80px;}
+</style>
+</head>
+<body>
+<div id="globalLoader" class="loader-overlay"><div class="loader"></div></div>
+<div class="app-shell">
+<aside class="sidebar">
+  <div class="sidebar-logo"><div class="sidebar-logo-pill"></div>Smart Data Dashboard</div>
+  <nav class="sidebar-menu">
+            <a class="sidebar-link" href="trending.html"><span class="icon"></span>Trending</a>
+    <a class="sidebar-link" href="weather.html"><span class="icon"></span>Weather</a>
+    <a class="sidebar-link" href="movies.html"><span class="icon"></span>Movies</a>
+    <a class="sidebar-link" href="crypto.html"><span class="icon"></span>Crypto</a>
+    <a class="sidebar-link" href="metals.html"><span class="icon"></span>Metals</a>
+    <a class="sidebar-link active" href="stocks.html"><span class="icon"></span>Stocks</a>
+    <a class="sidebar-link" href="mutualfunds.html"><span class="icon"></span>Mutual Funds</a>
+    <a class="sidebar-link" href="currency.html"><span class="icon"></span>Currency</a>
+    <a class="sidebar-link" href="fuel.html"><span class="icon"></span>Fuel Prices</a>
+    <a class="sidebar-link" href="budget.html"><span class="icon"></span>Budget</a>
+    <a class="sidebar-link" href="sports.html"><span class="icon"></span>Sports</a>
+        <a class="sidebar-link" href="posts.html"><span class="icon"></span>Posts</a>
+            <a class="sidebar-link" href="profile.html"><span class="icon"></span>Profile</a>
+  </nav>
+  <div class="sidebar-footer"><div>Live workspace</div><div class="sidebar-logout" id="sidebarLogout">Log out</div></div>
+</aside>
+<main class="main-content">
+  <header class="topbar">
+    <div><div class="topbar-title">NSE / BSE Stocks</div><div class="topbar-subtitle">Live Indian stock prices . Nifty 50 . Sensex</div></div>
+    <div class="topbar-user">
+      <button onclick="loadStocks()" style="padding:6px 16px;border-radius:20px;border:1px solid #38bdf8;background:transparent;color:#38bdf8;cursor:pointer;font-size:12px;">Refresh</button>
+      <div class="avatar" id="topbarAvatar">U</div><div class="avatar-label" id="topbarUserName">User</div>
+    </div>
+  </header>
+  <div class="idx-bar" id="indicesBar"><p class="muted">Loading indices...</p></div>
+  <div class="search-bar">
+    <input id="searchInput" placeholder="Search symbol e.g. RELIANCE, TCS, INFY..." onkeydown="if(event.key==='Enter')searchStock()"/>
+    <button onclick="searchStock()">Search</button>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="stocks-table">
+      <thead><tr><th>Symbol</th><th>Company</th><th>Price (Rs.)</th><th>Change</th><th>High</th><th>Low</th><th>7d Chart</th></tr></thead>
+      <tbody id="stocksBody"><tr><td colspan="7" class="muted">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="js/api.js"></script><script src="js/common.js"></script>
+<script>
+const sparkCharts = {};
+function fmtINR(n){return typeof n==="number"?"Rs."+n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}):"N/A";}
+function chgHtml(c,p){
+  const cls=c>=0?"up":"dn", arrow=c>=0?"&#9650;":"&#9660;";
+  return `<span class="${cls}">${arrow} ${fmtINR(Math.abs(c))} (${Math.abs(p)}%)</span>`;
+}
+function renderSpark(id, history){
+  const canvas=document.getElementById(id);
+  if(!canvas||!history||!history.length)return;
+  if(sparkCharts[id])sparkCharts[id].destroy();
+  const vals=history.map(h=>h.price);
+  const color=vals[vals.length-1]>=vals[0]?"#22c55e":"#ef4444";
+  sparkCharts[id]=new Chart(canvas.getContext("2d"),{
+    type:"line",data:{labels:history.map(h=>h.date),datasets:[{data:vals,borderColor:color,borderWidth:1.5,pointRadius:0,tension:0.4,fill:false}]},
+    options:{responsive:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}}}
+  });
+}
+function renderRows(stocks){
+  const tbody=document.getElementById("stocksBody");
+  if(!stocks.length){tbody.innerHTML='<tr><td colspan="7" class="muted">No data</td></tr>';return;}
+  tbody.innerHTML=stocks.map((s,i)=>`
+    <tr>
+      <td><span class="sym-badge">${s.symbol}</span></td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.name}</td>
+      <td style="font-weight:700">${fmtINR(s.price)}</td>
+      <td>${chgHtml(s.change,s.change_pct)}</td>
+      <td class="up">${fmtINR(s.high)}</td>
+      <td class="dn">${fmtINR(s.low)}</td>
+      <td><canvas id="spark_${i}" class="spark" width="80" height="32"></canvas></td>
+    </tr>`).join("");
+  setTimeout(()=>stocks.forEach((s,i)=>renderSpark("spark_"+i,s.history)),60);
+}
+async function loadStocks(){
+  showLoader();
+  try{
+    const d=await apiRequest("/api/stocks");
+    const bar=document.getElementById("indicesBar");
+    bar.innerHTML=(d.indices||[]).map(idx=>`
+      <div class="idx-card">
+        <div class="idx-name">${idx.name}</div>
+        <div class="idx-val">${idx.price?idx.price.toLocaleString("en-IN"):"-"}</div>
+        <div class="idx-chg ${idx.change>=0?"up":"dn"}">${idx.change>=0?"&#9650;":"&#9660;"} ${Math.abs(idx.change).toLocaleString("en-IN")} (${Math.abs(idx.change_pct)}%)</div>
+      </div>`).join("") || "<p class='muted'>Indices unavailable</p>";
+    renderRows(d.stocks||[]);
+  }catch(e){document.getElementById("stocksBody").innerHTML=`<tr><td colspan="7" class="muted">${e.message}</td></tr>`;}
+  finally{hideLoader();}
+}
+async function searchStock(){
+  const q=document.getElementById("searchInput").value.trim();
+  if(!q)return loadStocks();
+  showLoader();
+  try{
+    // Try direct symbol first
+    const sym=q.toUpperCase().includes(".")?q:q.toUpperCase()+".NS";
+    const d=await apiRequest("/api/stocks?symbols="+encodeURIComponent(sym));
+    renderRows(d.stocks||[]);
+  }catch(e){document.getElementById("stocksBody").innerHTML=`<tr><td colspan="7" class="muted">${e.message}</td></tr>`;}
+  finally{hideLoader();}
+}
+document.addEventListener("DOMContentLoaded",()=>{requireAuth();initUserBadge();loadStocks();});
+</script>
+</body></html>

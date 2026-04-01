@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><title>Fuel Prices - Smart Data Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="stylesheet" href="css/styles.css"/>
+<style>
+.city-pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px;}
+.city-pill{padding:6px 14px;border-radius:20px;border:1px solid #334155;background:transparent;color:#9ca3af;cursor:pointer;font-size:12px;}
+.city-pill.active{background:#38bdf8;color:#0f172a;border-color:#38bdf8;font-weight:700;}
+.fuel-hero{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px;margin-bottom:28px;}
+.fuel-card{border-radius:14px;padding:22px;text-align:center;}
+.fuel-card.petrol{background:linear-gradient(150deg,#7c2d12,#1e293b);border:1px solid rgba(251,146,60,0.4);}
+.fuel-card.diesel{background:linear-gradient(150deg,#1e3a5f,#1e293b);border:1px solid rgba(56,189,248,0.4);}
+.fuel-card.cng{background:linear-gradient(150deg,#14532d,#1e293b);border:1px solid rgba(34,197,94,0.4);}
+.fuel-icon{font-size:20px;margin-bottom:6px;}
+.fuel-type{font-size:12px;color:#9ca3af;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;}
+.fuel-price{font-size:22px;font-weight:800;}
+.petrol .fuel-price{color:#fb923c;}
+.diesel .fuel-price{color:#38bdf8;}
+.cng .fuel-price{color:#22c55e;}
+.fuel-unit{font-size:11px;color:#6b7280;margin-top:4px;}
+.all-table{width:100%;border-collapse:collapse;margin-top:8px;}
+.all-table th{text-align:left;font-size:11px;color:#6b7280;padding:8px 12px;border-bottom:1px solid #1e293b;text-transform:uppercase;}
+.all-table td{padding:9px 12px;border-bottom:1px solid #1e293b;font-size:13px;color:#e5e7eb;}
+.all-table tr:hover td{background:#1e293b;}
+.all-table tr.selected td{background:#1e293b;color:#38bdf8;font-weight:700;}
+</style>
+</head>
+<body>
+<div id="globalLoader" class="loader-overlay"><div class="loader"></div></div>
+<div class="app-shell">
+<aside class="sidebar">
+  <div class="sidebar-logo"><div class="sidebar-logo-pill"></div>Smart Data Dashboard</div>
+  <nav class="sidebar-menu">
+            <a class="sidebar-link" href="trending.html"><span class="icon"></span>Trending</a>
+    <a class="sidebar-link" href="weather.html"><span class="icon"></span>Weather</a>
+    <a class="sidebar-link" href="movies.html"><span class="icon"></span>Movies</a>
+    <a class="sidebar-link" href="crypto.html"><span class="icon"></span>Crypto</a>
+    <a class="sidebar-link" href="metals.html"><span class="icon"></span>Metals</a>
+    <a class="sidebar-link" href="stocks.html"><span class="icon"></span>Stocks</a>
+    <a class="sidebar-link" href="mutualfunds.html"><span class="icon"></span>Mutual Funds</a>
+    <a class="sidebar-link" href="currency.html"><span class="icon"></span>Currency</a>
+    <a class="sidebar-link active" href="fuel.html"><span class="icon"></span>Fuel Prices</a>
+    <a class="sidebar-link" href="budget.html"><span class="icon"></span>Budget</a>
+    <a class="sidebar-link" href="sports.html"><span class="icon"></span>Sports</a>
+        <a class="sidebar-link" href="posts.html"><span class="icon"></span>Posts</a>
+            <a class="sidebar-link" href="profile.html"><span class="icon"></span>Profile</a>
+  </nav>
+  <div class="sidebar-footer"><div>Live workspace</div><div class="sidebar-logout" id="sidebarLogout">Log out</div></div>
+</aside>
+<main class="main-content">
+  <header class="topbar">
+    <div><div class="topbar-title">Fuel Prices</div><div class="topbar-subtitle">Petrol . Diesel . CNG prices across Indian cities</div></div>
+    <div class="topbar-user"><div class="avatar" id="topbarAvatar">U</div><div class="avatar-label" id="topbarUserName">User</div></div>
+  </header>
+  <div class="city-pills" id="cityPills"></div>
+  <div class="fuel-hero" id="fuelHero"><p class="muted">Loading...</p></div>
+  <div style="font-size:13px;font-weight:600;color:#9ca3af;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">All Cities Comparison</div>
+  <div style="overflow-x:auto">
+    <table class="all-table">
+      <thead><tr><th>City</th><th>Petrol (Rs./L)</th><th>Diesel (Rs./L)</th><th>CNG (Rs./kg)</th></tr></thead>
+      <tbody id="allCitiesBody"></tbody>
+    </table>
+  </div>
+</main>
+</div>
+<script src="js/api.js"></script><script src="js/common.js"></script>
+<script>
+let _allCities=[], _selectedCity="Mumbai";
+function renderHero(d){
+  document.getElementById("fuelHero").innerHTML=`
+    <div class="fuel-card petrol"><div class="fuel-icon">&#9981;</div><div class="fuel-type">Petrol</div><div class="fuel-price">Rs.${d.petrol}</div><div class="fuel-unit">per litre &middot; ${d.city}</div></div>
+    <div class="fuel-card diesel"><div class="fuel-icon">&#128663;</div><div class="fuel-type">Diesel</div><div class="fuel-price">Rs.${d.diesel}</div><div class="fuel-unit">per litre &middot; ${d.city}</div></div>
+    ${d.cng?`<div class="fuel-card cng"><div class="fuel-icon">&#127981;</div><div class="fuel-type">CNG</div><div class="fuel-price">Rs.${d.cng}</div><div class="fuel-unit">per kg &middot; ${d.city}</div></div>`:""}
+  `;
+}
+function renderTable(cities, selected){
+  document.getElementById("allCitiesBody").innerHTML=cities.map(c=>`
+    <tr class="${c.city===selected?"selected":""}" onclick="selectCity('${c.city}')" style="cursor:pointer">
+      <td>${c.city}</td>
+      <td style="color:#fb923c;font-weight:600">Rs.${c.petrol}</td>
+      <td style="color:#38bdf8;font-weight:600">Rs.${c.diesel}</td>
+      <td style="color:#22c55e">${c.cng?"Rs."+c.cng:"-"}</td>
+    </tr>`).join("");
+}
+function renderPills(cities, selected){
+  document.getElementById("cityPills").innerHTML=cities.map(c=>
+    `<button class="city-pill ${c.city===selected?"active":""}" onclick="selectCity('${c.city}')">${c.city}</button>`
+  ).join("");
+}
+// City switching is instant — no API call needed, all data already loaded
+function selectCity(city){
+  _selectedCity=city;
+  const d=_allCities.find(c=>c.city===city);
+  if(!d) return;
+  renderHero(d);
+  renderPills(_allCities, city);
+  renderTable(_allCities, city);
+}
+async function loadFuel(){
+  showLoader();
+  try{
+    const d=await apiRequest("/api/fuel?city=Mumbai");
+    _allCities=d.all_cities||[];
+    renderHero(d);
+    renderPills(_allCities, d.city);
+    renderTable(_allCities, d.city);
+  }catch(e){document.getElementById("fuelHero").innerHTML=`<p class="muted">${e.message}</p>`;}
+  finally{hideLoader();}
+}
+document.addEventListener("DOMContentLoaded",()=>{requireAuth();initUserBadge();loadFuel();});
+</script>
+</body></html>

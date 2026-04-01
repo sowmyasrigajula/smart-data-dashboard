@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Profile - Smart Data Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <style>
+        .profile-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+        @media(max-width:700px){ .profile-grid{grid-template-columns:1fr;} }
+    </style>
+</head>
+<body>
+<div id="globalLoader" class="loader-overlay"><div class="loader"></div></div>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="sidebar-logo"><div class="sidebar-logo-pill"></div>Smart Data Dashboard</div>
+        <nav class="sidebar-menu">
+            <a class="sidebar-link" href="trending.html"><span class="icon"></span>Trending</a>
+    <a class="sidebar-link" href="weather.html"><span class="icon"></span>Weather</a>
+    <a class="sidebar-link" href="movies.html"><span class="icon"></span>Movies</a>
+            <a class="sidebar-link" href="crypto.html"><span class="icon"></span>Crypto</a>
+            <a class="sidebar-link" href="metals.html"><span class="icon"></span>Metals</a>
+            <a class="sidebar-link" href="stocks.html"><span class="icon"></span>Stocks</a>
+            <a class="sidebar-link" href="mutualfunds.html"><span class="icon"></span>Mutual Funds</a>
+            <a class="sidebar-link" href="currency.html"><span class="icon"></span>Currency</a>
+            <a class="sidebar-link" href="fuel.html"><span class="icon"></span>Fuel Prices</a>
+            <a class="sidebar-link" href="budget.html"><span class="icon"></span>Budget</a>
+            <a class="sidebar-link" href="sports.html"><span class="icon"></span>Sports</a>
+                        <a class="sidebar-link" href="posts.html"><span class="icon"></span>Posts</a>
+            <a class="sidebar-link" href="profile.html"><span class="icon"></span>Profile</a>
+            </nav>
+        <div class="sidebar-footer"><div>Live workspace</div><div class="sidebar-logout" id="sidebarLogout">Log out</div></div>
+    </aside>
+    <main class="main-content">
+        <header class="topbar">
+            <div><div class="topbar-title">Profile</div><div class="topbar-subtitle">Manage your account details</div></div>
+            <div class="topbar-user"><div class="avatar" id="topbarAvatar">U</div><div class="avatar-label" id="topbarUserName">User</div></div>
+        </header>
+        <div class="profile-grid">
+            <div class="section-card">
+                <div class="section-header"><div class="section-title">Edit Profile</div></div>
+                <div class="section-body">
+                    <form id="profileForm">
+                        <div class="auth-form-group"><label class="auth-label">Name</label><input class="auth-input" id="profileName" /></div>
+                        <div class="auth-form-group"><label class="auth-label">Email</label><input class="auth-input" id="profileEmail" type="email" /></div>
+                        <button type="submit" class="auth-button">Save Changes</button>
+                    </form>
+                </div>
+            </div>
+            <div class="section-card">
+                <div class="section-header"><div class="section-title">Change Password</div></div>
+                <div class="section-body">
+                    <form id="passwordForm">
+                        <div class="auth-form-group"><label class="auth-label">Current Password</label><input class="auth-input" id="currentPw" type="password" /></div>
+                        <div class="auth-form-group"><label class="auth-label">New Password</label><input class="auth-input" id="newPw" type="password" /></div>
+                        <button type="submit" class="auth-button">Change Password</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+    requireAuth(); initUserBadge();
+    const p = await apiRequest("/api/profile");
+    document.getElementById("profileName").value = p.name;
+    document.getElementById("profileEmail").value = p.email;
+
+    document.getElementById("profileForm").onsubmit = async e => {
+        e.preventDefault();
+        try {
+            await apiRequest("/api/profile", { method:"PUT", body: JSON.stringify({
+                name: document.getElementById("profileName").value,
+                email: document.getElementById("profileEmail").value
+            })});
+            alert("Profile updated!");
+        } catch(err) { alert(err.message); }
+    };
+
+    document.getElementById("passwordForm").onsubmit = async e => {
+        e.preventDefault();
+        try {
+            await apiRequest("/api/profile/password", { method:"PUT", body: JSON.stringify({
+                current_password: document.getElementById("currentPw").value,
+                new_password: document.getElementById("newPw").value
+            })});
+            alert("Password changed!");
+            document.getElementById("passwordForm").reset();
+        } catch(err) { alert(err.message); }
+    };
+});
+</script>
+</body>
+</html>

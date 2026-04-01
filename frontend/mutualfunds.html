@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><title>Mutual Funds - Smart Data Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="stylesheet" href="css/styles.css"/>
+<style>
+.mf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;}
+.mf-card{background:#1e293b;border-radius:14px;padding:18px;border:1px solid #334155;}
+.mf-name{font-size:13px;font-weight:700;color:#f1f5f9;margin-bottom:4px;line-height:1.3;}
+.mf-cat{font-size:10px;color:#6b7280;margin-bottom:12px;}
+.mf-nav{font-size:24px;font-weight:800;color:#38bdf8;}
+.mf-chg{font-size:12px;margin-top:3px;}
+.up{color:#22c55e;} .dn{color:#ef4444;}
+.mf-chart{height:80px;margin-top:12px;}
+.search-bar{display:flex;gap:10px;margin-bottom:20px;}
+.search-bar input{flex:1;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:8px 14px;color:#f1f5f9;font-size:13px;}
+.search-bar button{padding:8px 18px;border-radius:8px;background:#38bdf8;border:none;color:#0f172a;font-weight:700;cursor:pointer;}
+.autocomplete{position:relative;}
+.ac-list{position:absolute;top:100%;left:0;right:0;background:#1e293b;border:1px solid #334155;border-radius:8px;z-index:100;max-height:200px;overflow-y:auto;}
+.ac-item{padding:8px 14px;cursor:pointer;font-size:12px;color:#e5e7eb;}
+.ac-item:hover{background:#334155;}
+</style>
+</head>
+<body>
+<div id="globalLoader" class="loader-overlay"><div class="loader"></div></div>
+<div class="app-shell">
+<aside class="sidebar">
+  <div class="sidebar-logo"><div class="sidebar-logo-pill"></div>Smart Data Dashboard</div>
+  <nav class="sidebar-menu">
+            <a class="sidebar-link" href="trending.html"><span class="icon"></span>Trending</a>
+    <a class="sidebar-link" href="weather.html"><span class="icon"></span>Weather</a>
+    <a class="sidebar-link" href="movies.html"><span class="icon"></span>Movies</a>
+    <a class="sidebar-link" href="crypto.html"><span class="icon"></span>Crypto</a>
+    <a class="sidebar-link" href="metals.html"><span class="icon"></span>Metals</a>
+    <a class="sidebar-link" href="stocks.html"><span class="icon"></span>Stocks</a>
+    <a class="sidebar-link active" href="mutualfunds.html"><span class="icon"></span>Mutual Funds</a>
+    <a class="sidebar-link" href="currency.html"><span class="icon"></span>Currency</a>
+    <a class="sidebar-link" href="fuel.html"><span class="icon"></span>Fuel Prices</a>
+    <a class="sidebar-link" href="budget.html"><span class="icon"></span>Budget</a>
+    <a class="sidebar-link" href="sports.html"><span class="icon"></span>Sports</a>
+        <a class="sidebar-link" href="posts.html"><span class="icon"></span>Posts</a>
+            <a class="sidebar-link" href="profile.html"><span class="icon"></span>Profile</a>
+  </nav>
+  <div class="sidebar-footer"><div>Live workspace</div><div class="sidebar-logout" id="sidebarLogout">Log out</div></div>
+</aside>
+<main class="main-content">
+  <header class="topbar">
+    <div><div class="topbar-title">Mutual Funds</div><div class="topbar-subtitle">Live NAV . Top Indian funds . mfapi.in</div></div>
+    <div class="topbar-user">
+      <button onclick="loadFunds()" style="padding:6px 16px;border-radius:20px;border:1px solid #38bdf8;background:transparent;color:#38bdf8;cursor:pointer;font-size:12px;">Refresh</button>
+      <div class="avatar" id="topbarAvatar">U</div><div class="avatar-label" id="topbarUserName">User</div>
+    </div>
+  </header>
+  <div class="search-bar">
+    <div class="autocomplete" style="flex:1">
+      <input id="mfSearch" placeholder="Search mutual fund name..." oninput="onMfSearch()" autocomplete="off"/>
+      <div class="ac-list" id="acList" style="display:none"></div>
+    </div>
+    <button onclick="clearSearch()">Show Top Funds</button>
+  </div>
+  <div class="mf-grid" id="mfGrid"><p class="muted">Loading...</p></div>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="js/api.js"></script><script src="js/common.js"></script>
+<script>
+const mfCharts={};
+let _searchTimer=null;
+function renderCard(f,i){
+  const chgCls=f.change>=0?"up":"dn", arrow=f.change>=0?"a - 2":"a - 1/4";
+  return `<div class="mf-card">
+    <div class="mf-name">${f.name}</div>
+    <div class="mf-cat">${f.category||"Mutual Fund"}</div>
+    <div class="mf-nav">a${f.nav}</div>
+    <div class="mf-chg ${chgCls}">${arrow} a${Math.abs(f.change).toFixed(4)} (${Math.abs(f.change_pct)}%) . ${f.date}</div>
+    <div class="mf-chart"><canvas id="mfc_${i}"></canvas></div>
+  </div>`;
+}
+function renderCharts(funds){
+  funds.forEach((f,i)=>{
+    const canvas=document.getElementById("mfc_"+i);
+    if(!canvas||!f.history||!f.history.length)return;
+    if(mfCharts[i])mfCharts[i].destroy();
+    const vals=f.history.map(h=>h.nav);
+    const color=vals[vals.length-1]>=vals[0]?"#22c55e":"#ef4444";
+    mfCharts[i]=new Chart(canvas.getContext("2d"),{
+      type:"line",
+      data:{labels:f.history.map(h=>h.date),datasets:[{data:vals,borderColor:color,backgroundColor:color+"22",borderWidth:1.5,pointRadius:0,tension:0.4,fill:true}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{ticks:{color:"#6b7280",font:{size:9}},grid:{color:"rgba(255,255,255,0.04)"}}}}
+    });
+  });
+}
+async function loadFunds(){
+  showLoader();
+  try{
+    const funds=await apiRequest("/api/mutualfunds");
+    document.getElementById("mfGrid").innerHTML=funds.map((f,i)=>renderCard(f,i)).join("");
+    setTimeout(()=>renderCharts(funds),80);
+  }catch(e){document.getElementById("mfGrid").innerHTML=`<p class="muted">${e.message}</p>`;}
+  finally{hideLoader();}
+}
+async function onMfSearch(){
+  const q=document.getElementById("mfSearch").value.trim();
+  clearTimeout(_searchTimer);
+  if(q.length<2){document.getElementById("acList").style.display="none";return;}
+  _searchTimer=setTimeout(async()=>{
+    try{
+      const results=await apiRequest("/api/mutualfunds/search?q="+encodeURIComponent(q));
+      const list=document.getElementById("acList");
+      if(!results.length){list.style.display="none";return;}
+      list.innerHTML=results.map(r=>`<div class="ac-item" onclick="loadFundByCode('${r.code}','${r.name.replace(/'/g,"")}')">${r.name}</div>`).join("");
+      list.style.display="block";
+    }catch(e){}
+  },300);
+}
+async function loadFundByCode(code,name){
+  document.getElementById("acList").style.display="none";
+  document.getElementById("mfSearch").value=name;
+  showLoader();
+  try{
+    const f=await apiRequest("/api/mutualfunds/"+code);
+    document.getElementById("mfGrid").innerHTML=renderCard(f,0);
+    setTimeout(()=>renderCharts([f]),80);
+  }catch(e){document.getElementById("mfGrid").innerHTML=`<p class="muted">${e.message}</p>`;}
+  finally{hideLoader();}
+}
+function clearSearch(){document.getElementById("mfSearch").value="";document.getElementById("acList").style.display="none";loadFunds();}
+document.addEventListener("DOMContentLoaded",()=>{requireAuth();initUserBadge();loadFunds();});
+document.addEventListener("click",e=>{if(!e.target.closest(".autocomplete"))document.getElementById("acList").style.display="none";});
+</script>
+</body></html>

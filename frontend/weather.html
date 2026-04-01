@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><title>Weather - Smart Data Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="stylesheet" href="css/styles.css"/>
+<style>
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.w-search{display:flex;gap:10px;margin-bottom:24px;}
+.w-search input{flex:1;background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:10px 16px;color:#f1f5f9;font-size:14px;outline:none;transition:border-color .2s;}
+.w-search input:focus{border-color:#38bdf8;}
+.w-search button{padding:10px 22px;border-radius:12px;border:none;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer;font-size:14px;transition:opacity .2s;}
+.w-search button:hover{opacity:.85;}
+
+/* Hero card */
+.w-hero{background:linear-gradient(135deg,#0c4a6e,#0f172a);border:1px solid rgba(56,189,248,.35);border-radius:16px;padding:18px;margin-bottom:16px;animation:fadeUp .4s ease both;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+.w-hero-left .city{font-size:20px;font-weight:800;color:#f1f5f9;}
+.w-hero-left .country{font-size:11px;color:#6b7280;margin-top:2px;}
+.w-hero-left .desc{font-size:13px;color:#94a3b8;margin-top:6px;}
+.w-hero-right{text-align:right;}
+.w-temp{font-size:36px;font-weight:900;color:#38bdf8;line-height:1;}
+.w-feels{font-size:11px;color:#6b7280;margin-top:4px;}
+.w-icon{font-size:22px;margin-bottom:4px;}
+
+/* Stat pills */
+.w-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:16px;}
+.w-stat{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:10px 12px;animation:fadeUp .4s ease both;text-align:center;}
+.w-stat .s-icon{font-size:16px;margin-bottom:4px;}
+.w-stat .s-val{font-size:14px;font-weight:800;color:#f1f5f9;}
+.w-stat .s-lbl{font-size:9px;color:#6b7280;text-transform:uppercase;letter-spacing:.8px;margin-top:2px;}
+
+/* Hourly scroll */
+.w-section-title{font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+.hourly-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:16px;scrollbar-width:thin;scrollbar-color:#1e293b transparent;}
+.h-card{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:8px 10px;text-align:center;min-width:58px;flex-shrink:0;transition:border-color .2s;}
+.h-card:hover{border-color:#38bdf8;}
+.h-time{font-size:10px;color:#6b7280;margin-bottom:4px;}
+.h-icon{font-size:14px;margin-bottom:3px;}
+.h-temp{font-size:12px;font-weight:700;color:#f1f5f9;}
+.h-prec{font-size:9px;color:#38bdf8;margin-top:2px;}
+
+/* 7-day forecast */
+.forecast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-bottom:16px;}
+.f-card{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:12px 10px;text-align:center;animation:fadeUp .4s ease both;transition:border-color .2s;}
+.f-card:hover{border-color:#38bdf8;}
+.f-day{font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;margin-bottom:6px;}
+.f-icon{font-size:18px;margin-bottom:4px;}
+.f-desc{font-size:9px;color:#6b7280;margin-bottom:6px;}
+.f-temps{display:flex;justify-content:center;gap:6px;}
+.f-max{font-size:13px;font-weight:800;color:#f59e0b;}
+.f-min{font-size:13px;font-weight:600;color:#475569;}
+.f-meta{font-size:9px;color:#6b7280;margin-top:4px;}
+
+/* Chart */
+.w-chart-box{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:14px;margin-bottom:16px;animation:fadeUp .4s .2s ease both;}
+.w-chart-wrap{height:150px;position:relative;}
+
+/* UV bar */
+.uv-bar-wrap{height:6px;background:#1e293b;border-radius:8px;overflow:hidden;margin-top:4px;}
+.uv-bar{height:100%;border-radius:8px;transition:width .8s ease;}
+
+/* Sun times */
+.sun-row{display:flex;gap:12px;margin-top:6px;flex-wrap:wrap;}
+.sun-item{display:flex;align-items:center;gap:4px;font-size:11px;color:#94a3b8;}
+
+.w-2col{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+.w-box{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px;}
+.w-box-title{font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;}
+
+@media(max-width:700px){.w-2col{grid-template-columns:1fr;}.w-hero{flex-direction:column;}.w-hero-right{text-align:left;}.w-temp{font-size:36px;}.forecast-grid{grid-template-columns:repeat(auto-fill,minmax(90px,1fr));}.w-stats{grid-template-columns:repeat(3,1fr);}}
+</style>
+</head>
+<body>
+<div id="globalLoader" class="loader-overlay"><div class="loader"></div></div>
+<div class="app-shell">
+<aside class="sidebar">
+  <div class="sidebar-logo"><div class="sidebar-logo-pill"></div>Smart Data Dashboard</div>
+  <nav class="sidebar-menu">
+            <a class="sidebar-link" href="trending.html"><span class="icon"></span>Trending</a>
+    <a class="sidebar-link" href="weather.html"><span class="icon"></span>Weather</a>
+    <a class="sidebar-link" href="movies.html"><span class="icon"></span>Movies</a>
+    <a class="sidebar-link" href="crypto.html"><span class="icon"></span>Crypto</a>
+    <a class="sidebar-link" href="metals.html"><span class="icon"></span>Metals</a>
+    <a class="sidebar-link" href="stocks.html"><span class="icon"></span>Stocks</a>
+    <a class="sidebar-link" href="mutualfunds.html"><span class="icon"></span>Mutual Funds</a>
+    <a class="sidebar-link" href="currency.html"><span class="icon"></span>Currency</a>
+    <a class="sidebar-link" href="fuel.html"><span class="icon"></span>Fuel Prices</a>
+    <a class="sidebar-link" href="budget.html"><span class="icon"></span>Budget</a>
+    <a class="sidebar-link" href="sports.html"><span class="icon"></span>Sports</a>
+        <a class="sidebar-link" href="posts.html"><span class="icon"></span>Posts</a>
+            <a class="sidebar-link" href="profile.html"><span class="icon"></span>Profile</a>
+  </nav>
+  <div class="sidebar-footer"><div>Live workspace</div><div class="sidebar-logout" id="sidebarLogout">Log out</div></div>
+</aside>
+<main class="main-content" style="padding:20px 24px;gap:0;">
+  <header class="topbar" style="margin-bottom:22px;">
+    <div>
+      <div class="topbar-title" style="font-size:1.5rem;">Weather Dashboard</div>
+      <div class="topbar-subtitle">Live forecast . 7-day outlook . hourly breakdown . No API key needed</div>
+    </div>
+    <div class="topbar-user">
+      <div class="avatar" id="topbarAvatar">U</div>
+      <div class="avatar-label" id="topbarUserName">User</div>
+    </div>
+  </header>
+
+  <!-- Search -->
+  <div class="w-search">
+    <input id="cityInput" placeholder="Search city e.g. Hyderabad, Mumbai, Delhi" value="Hyderabad"/>
+    <button onclick="loadWeather()">Search</button>
+  </div>
+
+  <!-- Quick city pills -->
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;" id="quickCities"></div>
+
+  <!-- Hero -->
+  <div id="weatherHero" style="display:none;">
+    <div class="w-hero">
+      <div class="w-hero-left">
+        <div class="w-icon" id="wIcon">&#9925;</div>
+        <div class="city" id="wCity">-</div>
+        <div class="country" id="wTimezone">-</div>
+        <div class="desc" id="wDesc">-</div>
+        <div class="sun-row">
+          <div class="sun-item">Sunrise: <span id="wSunrise">-</span></div>
+          <div class="sun-item">Sunset: <span id="wSunset">-</span></div>
+        </div>
+      </div>
+      <div class="w-hero-right">
+        <div class="w-temp"><span id="wTemp">-</span>&deg;C</div>
+        <div class="w-feels">Feels like <span id="wFeels">-</span>&deg;C</div>
+        <div style="margin-top:12px;font-size:12px;color:#6b7280;" id="wUpdated"></div>
+      </div>
+    </div>
+
+    <!-- Stat pills -->
+    <div class="w-stats">
+      <div class="w-stat"><div class="s-icon">&#128167;</div><div class="s-val" id="sHumidity">-</div><div class="s-lbl">Humidity %</div></div>
+      <div class="w-stat"><div class="s-icon">&#127788;</div><div class="s-val" id="sWind">-</div><div class="s-lbl">Wind km/h</div></div>
+      <div class="w-stat"><div class="s-icon">&#129517;</div><div class="s-val" id="sWindDir">-</div><div class="s-lbl">Wind Dir</div></div>
+      <div class="w-stat"><div class="s-icon">&#127760;</div><div class="s-val" id="sPressure">-</div><div class="s-lbl">Pressure hPa</div></div>
+      <div class="w-stat"><div class="s-icon">&#127783;</div><div class="s-val" id="sPrecip">-</div><div class="s-lbl">Precip mm</div></div>
+      <div class="w-stat">
+        <div class="s-icon">&#9728;</div>
+        <div class="s-val" id="sUV">-</div>
+        <div class="s-lbl">UV Index</div>
+        <div class="uv-bar-wrap"><div class="uv-bar" id="uvBar" style="width:0%;background:#22c55e"></div></div>
+      </div>
+    </div>
+
+    <!-- Hourly -->
+    <div class="w-section-title">Next 24 Hours</div>
+    <div class="hourly-scroll" id="hourlyScroll"></div>
+
+    <!-- Temp chart -->
+    <div class="w-chart-box">
+      <div class="w-section-title" style="margin-bottom:14px;">24-Hour Temperature Trend</div>
+      <div class="w-chart-wrap"><canvas id="tempChart"></canvas></div>
+    </div>
+
+    <!-- 7-day forecast -->
+    <div class="w-section-title">7-Day Forecast</div>
+    <div class="forecast-grid" id="forecastGrid"></div>
+
+    <!-- 2-col extras -->
+    <div class="w-2col">
+      <div class="w-box">
+        <div class="w-box-title">Temperature Range (7 days)</div>
+        <div class="w-chart-wrap" style="height:150px;"><canvas id="rangeChart"></canvas></div>
+      </div>
+      <div class="w-box">
+        <div class="w-box-title">- Precipitation Forecast (7 days)</div>
+        <div class="w-chart-wrap" style="height:150px;"><canvas id="precipChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="weatherError" style="display:none;text-align:center;padding:40px;color:#ef4444;font-size:15px;"></div>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="js/api.js"></script><script src="js/common.js"></script>
+<script>
+const QUICK_CITIES = ["Hyderabad","Mumbai","Delhi","Bangalore","Chennai","Kolkata","Pune","Jaipur","London","New York","Tokyo","Dubai"];
+const CHARTS = {};
+let _data = null;
+
+function windDirLabel(deg) {
+  const dirs = ["N","NE","E","SE","S","SW","W","NW"];
+  return dirs[Math.round(deg/45)%8];
+}
+function uvColor(uv) {
+  if (uv <= 2) return "#22c55e";
+  if (uv <= 5) return "#f59e0b";
+  if (uv <= 7) return "#fb923c";
+  if (uv <= 10) return "#ef4444";
+  return "#a78bfa";
+}
+function uvLabel(uv) {
+  if (uv <= 2) return "Low";
+  if (uv <= 5) return "Moderate";
+  if (uv <= 7) return "High";
+  if (uv <= 10) return "Very High";
+  return "Extreme";
+}
+function dayName(dateStr) {
+  const d = new Date(dateStr+"T00:00:00");
+  return d.toLocaleDateString("en-IN",{weekday:"short",month:"short",day:"numeric"});
+}
+function mkChart(id, cfg) {
+  if (CHARTS[id]) CHARTS[id].destroy();
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  CHARTS[id] = new Chart(ctx.getContext("2d"), cfg);
+}
+
+function renderHero(d) {
+  const cur = d.current;
+  document.getElementById("wIcon").textContent = cur.icon;
+  document.getElementById("wCity").textContent = d.city;
+  document.getElementById("wTimezone").textContent = d.timezone || "";
+  document.getElementById("wDesc").textContent = cur.description;
+  document.getElementById("wTemp").textContent = Math.round(cur.temp);
+  document.getElementById("wFeels").textContent = Math.round(cur.feels_like);
+  document.getElementById("wUpdated").textContent = "Updated: " + new Date().toLocaleTimeString("en-IN");
+
+  document.getElementById("sHumidity").textContent = cur.humidity + "%";
+  document.getElementById("sWind").textContent = Math.round(cur.wind_speed);
+  document.getElementById("sWindDir").textContent = windDirLabel(cur.wind_dir || 0);
+  document.getElementById("sPressure").textContent = Math.round(cur.pressure || 0);
+  document.getElementById("sPrecip").textContent = (cur.precipitation || 0).toFixed(1);
+
+  const uv = cur.uv_index || 0;
+  document.getElementById("sUV").textContent = uv.toFixed(1) + " . " + uvLabel(uv);
+  document.getElementById("uvBar").style.width = Math.min(100, uv/12*100) + "%";
+  document.getElementById("uvBar").style.background = uvColor(uv);
+
+  // Sunrise/sunset from first forecast day
+  const f0 = (d.forecast||[])[0] || {};
+  document.getElementById("wSunrise").textContent = f0.sunrise || "-";
+  document.getElementById("wSunset").textContent  = f0.sunset  || "-";
+}
+
+function renderHourly(hourly) {
+  document.getElementById("hourlyScroll").innerHTML = hourly.map(h => `
+    <div class="h-card">
+      <div class="h-time">${h.time}</div>
+      <div class="h-icon">${h.icon}</div>
+      <div class="h-temp">${Math.round(h.temp)}&deg;C</div>
+      <div class="h-prec">${h.precip_prob}%</div>
+    </div>`).join("");
+}
+
+function renderForecast(forecast) {
+  document.getElementById("forecastGrid").innerHTML = forecast.map((f,i) => `
+    <div class="f-card" style="animation-delay:${i*0.05}s">
+      <div class="f-day">${dayName(f.date)}</div>
+      <div class="f-icon">${f.icon}</div>
+      <div class="f-desc">${f.desc}</div>
+      <div class="f-temps">
+        <span class="f-max">${Math.round(f.max)}&deg;C</span>
+        <span style="color:#334155">/</span>
+        <span class="f-min">${Math.round(f.min)}&deg;C</span>
+      </div>
+      <div class="f-meta">Rain: ${(f.precip||0).toFixed(1)}mm . UV: ${(f.uv_max||0).toFixed(0)}</div>
+      <div class="f-meta">Sunrise: ${f.sunrise} Sunset: ${f.sunset}</div>
+    </div>`).join("");
+}
+
+function renderCharts(d) {
+  const hourly = d.hourly || [];
+  const labels = hourly.map(h => h.time);
+  const temps  = hourly.map(h => h.temp);
+  const probs  = hourly.map(h => h.precip_prob);
+
+  // 24h temp line
+  mkChart("tempChart", {
+    type:"line",
+    data:{ labels, datasets:[
+      { label:"Temp C", data:temps, borderColor:"#f59e0b", backgroundColor:"rgba(245,158,11,0.1)", borderWidth:2, pointRadius:3, tension:0.4, fill:true, yAxisID:"y" },
+      { label:"Rain %",  data:probs, borderColor:"#38bdf8", backgroundColor:"rgba(56,189,248,0.08)", borderWidth:1.5, pointRadius:0, tension:0.4, fill:true, yAxisID:"y1" }
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ color:"#9ca3af", font:{size:10} } } },
+      scales:{
+        x:{ ticks:{color:"#6b7280",font:{size:9},maxTicksLimit:12}, grid:{color:"rgba(255,255,255,0.03)"} },
+        y:{ ticks:{color:"#f59e0b",font:{size:9},callback:v=>v+"C"}, grid:{color:"rgba(255,255,255,0.03)"}, position:"left" },
+        y1:{ ticks:{color:"#38bdf8",font:{size:9},callback:v=>v+"%"}, grid:{display:false}, position:"right" }
+      }
+    }
+  });
+
+  const forecast = d.forecast || [];
+  const fLabels = forecast.map(f => dayName(f.date).split(",")[0]);
+
+  // Range chart
+  mkChart("rangeChart", {
+    type:"bar",
+    data:{ labels:fLabels, datasets:[
+      { label:"Max C", data:forecast.map(f=>f.max), backgroundColor:"rgba(245,158,11,0.7)", borderRadius:4 },
+      { label:"Min C", data:forecast.map(f=>f.min), backgroundColor:"rgba(56,189,248,0.5)", borderRadius:4 }
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ color:"#9ca3af", font:{size:10} } } },
+      scales:{
+        x:{ ticks:{color:"#6b7280",font:{size:9}}, grid:{color:"rgba(255,255,255,0.03)"} },
+        y:{ ticks:{color:"#6b7280",font:{size:9},callback:v=>v+"C"}, grid:{color:"rgba(255,255,255,0.03)"} }
+      }
+    }
+  });
+
+  // Precip chart
+  mkChart("precipChart", {
+    type:"bar",
+    data:{ labels:fLabels, datasets:[{
+      label:"Precip mm", data:forecast.map(f=>f.precip||0),
+      backgroundColor:"rgba(56,189,248,0.65)", borderRadius:4
+    }]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        x:{ ticks:{color:"#6b7280",font:{size:9}}, grid:{color:"rgba(255,255,255,0.03)"} },
+        y:{ ticks:{color:"#6b7280",font:{size:9},callback:v=>v+"mm"}, grid:{color:"rgba(255,255,255,0.03)"} }
+      }
+    }
+  });
+}
+
+async function loadWeather(city) {
+  city = city || document.getElementById("cityInput").value.trim() || "Hyderabad";
+  document.getElementById("cityInput").value = city;
+  showLoader();
+  document.getElementById("weatherHero").style.display = "none";
+  document.getElementById("weatherError").style.display = "none";
+  try {
+    const d = await apiRequest("/api/weather?city=" + encodeURIComponent(city));
+    _data = d;
+    document.getElementById("weatherHero").style.display = "block";
+    renderHero(d);
+    renderHourly(d.hourly || []);
+    renderForecast(d.forecast || []);
+    setTimeout(() => renderCharts(d), 80);
+  } catch(e) {
+    document.getElementById("weatherError").style.display = "block";
+    document.getElementById("weatherError").textContent = e.message;
+  } finally {
+    hideLoader();
+  }
+}
+
+function buildQuickCities() {
+  document.getElementById("quickCities").innerHTML = QUICK_CITIES.map(c =>
+    `<button onclick="loadWeather('${c}')" style="padding:5px 14px;border-radius:20px;border:1px solid #1e293b;background:transparent;color:#9ca3af;cursor:pointer;font-size:11px;transition:all .2s;" onmouseover="this.style.borderColor='#38bdf8';this.style.color='#38bdf8'" onmouseout="this.style.borderColor='#1e293b';this.style.color='#9ca3af'">${c}</button>`
+  ).join("");
+}
+
+document.getElementById("cityInput").addEventListener("keydown", e => { if(e.key==="Enter") loadWeather(); });
+
+document.addEventListener("DOMContentLoaded", () => {
+  requireAuth(); initUserBadge();
+  buildQuickCities();
+  loadWeather("Hyderabad");
+});
+</script>
+</body>
+</html>

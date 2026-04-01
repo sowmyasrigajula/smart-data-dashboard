@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Crypto - Smart Data Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <style>
+        .rate-info { background:#1e293b; border-radius:10px; padding:10px 18px; font-size:12px; color:#6b7280; margin-bottom:20px; display:flex; gap:16px; flex-wrap:wrap; }
+        .rate-info span { color:#38bdf8; font-weight:600; }
+        .crypto-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; }
+        .crypto-card { background:#1e293b; border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:10px; border:1px solid #1e3a5f; transition:border-color .2s; }
+        .crypto-card:hover { border-color:#38bdf8; }
+        .crypto-header { display:flex; align-items:center; gap:10px; }
+        .crypto-header img { width:36px; height:36px; border-radius:50%; }
+        .crypto-name { font-weight:700; color:#e5e7eb; font-size:15px; }
+        .crypto-symbol { font-size:11px; color:#9ca3af; }
+        .price-inr { font-size:22px; font-weight:800; color:#fbbf24; }
+        .price-usd { font-size:12px; color:#6b7280; margin-top:1px; }
+        .crypto-changes { display:flex; gap:8px; flex-wrap:wrap; }
+        .change-badge { font-size:11px; font-weight:600; padding:3px 8px; border-radius:20px; }
+        .pos { background:rgba(34,197,94,0.15); color:#22c55e; }
+        .neg { background:rgba(239,68,68,0.15); color:#ef4444; }
+        .hl-row { display:flex; justify-content:space-between; font-size:11px; }
+        .hl-high { color:#22c55e; }
+        .hl-low  { color:#ef4444; }
+        .chart-wrap { height:70px; position:relative; }
+        .mcap { font-size:11px; color:#475569; }
+        .interest-row { display:flex; align-items:center; gap:12px; margin-top:4px; }
+        .int-btn { padding:8px 20px; border-radius:10px; border:1.5px solid #22c55e; font-size:12px; font-weight:700; cursor:pointer; transition:all .2s; background:transparent; color:#22c55e; }
+        .int-btn:hover { background:rgba(34,197,94,.15); }
+        .int-btn.active { background:#22c55e; color:#0f172a; box-shadow:0 0 10px rgba(34,197,94,.4); }
+        .int-count { font-size:12px; color:#22c55e; font-weight:700; }
+        .refresh-btn { padding:6px 16px; border-radius:20px; border:1px solid #38bdf8; background:transparent; color:#38bdf8; cursor:pointer; font-size:12px; }
+        .refresh-btn:hover { background:#38bdf8; color:#0f172a; }
+        .section-label { font-size:13px; font-weight:600; color:#9ca3af; text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; }
+    </style>
+</head>
+<body>
+<div id="globalLoader" class="loader-overlay"><div class="loader"></div></div>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="sidebar-logo"><div class="sidebar-logo-pill"></div>Smart Data Dashboard</div>
+        <nav class="sidebar-menu">
+            <a class="sidebar-link" href="trending.html"><span class="icon"></span>Trending</a>
+            <a class="sidebar-link" href="weather.html"><span class="icon"></span>Weather</a>
+            <a class="sidebar-link" href="movies.html"><span class="icon"></span>Movies</a>
+            <a class="sidebar-link active" href="crypto.html"><span class="icon"></span>Crypto</a>
+            <a class="sidebar-link" href="metals.html"><span class="icon"></span>Metals</a>
+            <a class="sidebar-link" href="stocks.html"><span class="icon"></span>Stocks</a>
+            <a class="sidebar-link" href="mutualfunds.html"><span class="icon"></span>Mutual Funds</a>
+            <a class="sidebar-link" href="currency.html"><span class="icon"></span>Currency</a>
+            <a class="sidebar-link" href="fuel.html"><span class="icon"></span>Fuel Prices</a>
+            <a class="sidebar-link" href="budget.html"><span class="icon"></span>Budget</a>
+            <a class="sidebar-link" href="sports.html"><span class="icon"></span>Sports</a>
+                        <a class="sidebar-link" href="posts.html"><span class="icon"></span>Posts</a>
+            <a class="sidebar-link" href="profile.html"><span class="icon"></span>Profile</a>
+        </nav>
+        <div class="sidebar-footer"><div>Live workspace</div><div class="sidebar-logout" id="sidebarLogout">Log out</div></div>
+    </aside>
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <div class="topbar-title">Crypto</div>
+                <div class="topbar-subtitle">Live prices in a INR . 7-day sparklines . Demand tracker</div>
+            </div>
+            <div class="topbar-user">
+                <button class="refresh-btn" onclick="loadAll()">Refresh</button>
+                <div class="avatar" id="topbarAvatar">U</div>
+                <div class="avatar-label" id="topbarUserName">User</div>
+            </div>
+        </header>
+        <div class="rate-info" id="rateInfo">Fetching exchange rate...</div>
+        <div class="section-label">Top 10 Cryptocurrencies</div>
+        <div class="crypto-grid" id="cryptoGrid"><p class="muted">Loading...</p></div>
+    </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script>
+const chartInstances = {};
+let coinsData = [];
+
+function fmtINR(n) {
+    if (typeof n !== "number") return "N/A";
+    if (n >= 1e7) return "Rs." + (n/1e7).toFixed(2) + " Cr";
+    if (n >= 1e5) return "Rs." + (n/1e5).toFixed(2) + " L";
+    return "Rs." + n.toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function fmtUSD(n) {
+    if (typeof n !== "number") return "";
+    return "$" + n.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function badge(val, label) {
+    const pos = val >= 0;
+    return '<span class="change-badge ' + (pos?"pos":"neg") + '">' + label + ': ' + (pos?"+":"") + val.toFixed(2) + '%</span>';
+}
+
+function renderSparkline(canvasId, data, isPositive) {
+    if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
+    const ctx = document.getElementById(canvasId);
+    if (!ctx || !data || !data.length) return;
+    const color = isPositive ? "#22c55e" : "#ef4444";
+    chartInstances[canvasId] = new Chart(ctx.getContext("2d"), {
+        type: "line",
+        data: {
+            labels: data.map((_, i) => i),
+            datasets: [{ data, borderColor: color,
+                backgroundColor: isPositive ? "rgba(34,197,94,0.08)" : "rgba(239,68,68,0.08)",
+                borderWidth: 2, pointRadius: 0, fill: true, tension: 0.4 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false },
+                tooltip: { callbacks: { label: c => " $" + c.parsed.y.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) } } },
+            scales: { x: { display: false }, y: { display: false } },
+            animation: { duration: 300 }
+        }
+    });
+}
+
+// -- Vote handler ---------------------------------------------------------
+function vote(coinId) {
+    apiRequest("/api/crypto/" + coinId + "/interest", {
+        method: "POST",
+        body: JSON.stringify({ vote: 1 })
+    }).then(function(res) {
+        var coin = null;
+        for (var i = 0; i < coinsData.length; i++) {
+            if (coinsData[i].id === coinId) { coin = coinsData[i]; break; }
+        }
+        if (!coin) return;
+
+        if (res.action === "removed") {
+            coin.interested = Math.max(0, coin.interested - 1);
+            coin.user_vote = null;
+        } else if (res.action === "added" || res.action === "updated") {
+            coin.interested++;
+            coin.user_vote = 1;
+        }
+
+        updateCardVote(coinId, coin);
+    }).catch(function(e) {
+        console.error("Vote error:", e);
+        alert("Vote failed: " + e.message);
+    });
+}
+
+function updateCardVote(coinId, coin) {
+    var card = document.getElementById("card_" + coinId);
+    if (!card) return;
+    var btn = card.querySelector(".int-btn");
+    var countEl = card.querySelector(".int-count");
+    if (btn) {
+        if (coin.user_vote === 1) btn.classList.add("active");
+        else btn.classList.remove("active");
+    }
+    if (countEl) {
+        countEl.textContent = coin.interested + " interested";
+    }
+}
+
+function buildCard(c) {
+    const pos7d = c.change_7d >= 0;
+    const canvasId = "spark_" + c.id;
+    const card = document.createElement("div");
+    card.className = "crypto-card";
+    card.id = "card_" + c.id;
+
+    card.innerHTML =
+        '<div class="crypto-header">' +
+            '<img src="' + c.image + '" alt="' + c.name + '" onerror="this.style.display=\'none\'">' +
+            '<div><div class="crypto-name">' + c.name + '</div><div class="crypto-symbol">' + c.symbol + '</div></div>' +
+        '</div>' +
+        '<div class="price-inr">' + fmtINR(c.price_inr) + '</div>' +
+        '<div class="price-usd">' + fmtUSD(c.price_usd) + ' USD</div>' +
+        '<div class="crypto-changes">' + badge(c.change_1h,"1h") + badge(c.change_24h,"24h") + badge(c.change_7d,"7d") + '</div>' +
+        '<div class="hl-row"><span class="hl-high">24h High: ' + fmtINR(c.high_24h_inr) + '</span><span class="hl-low">24h Low: ' + fmtINR(c.low_24h_inr) + '</span></div>' +
+        '<div class="chart-wrap"><canvas id="' + canvasId + '"></canvas></div>' +
+        '<div class="mcap">Market cap: ' + fmtINR(c.market_cap_inr) + '</div>' +
+        '<div class="interest-row">' +
+            '<button class="int-btn' + (c.user_vote === 1 ? ' active' : '') + '" onclick="vote(\'' + c.id + '\')">Interested</button>' +
+            '<span class="int-count">' + c.interested + ' interested</span>' +
+        '</div>';
+
+    return { card, canvasId, sparkline: c.sparkline, pos7d };
+}
+
+async function loadAll() {
+    showLoader();
+    try {
+        const data = await apiRequest("/api/crypto");
+        coinsData = data.coins;
+        document.getElementById("rateInfo").innerHTML =
+            "USD/INR: <span>" + data.usd_to_inr + "</span>" +
+            " &nbsp;|&nbsp; Source: CoinGecko" +
+            " &nbsp;|&nbsp; Updated: <span>" + new Date().toLocaleTimeString() + "</span>";
+        const grid = document.getElementById("cryptoGrid");
+        grid.innerHTML = "";
+        const deferred = [];
+        coinsData.forEach(c => {
+            const { card, canvasId, sparkline, pos7d } = buildCard(c);
+            grid.appendChild(card);
+            deferred.push({ canvasId, sparkline, pos7d });
+        });
+        setTimeout(() => {
+            deferred.forEach(d => renderSparkline(d.canvasId, d.sparkline, d.pos7d));
+        }, 80);
+    } catch(e) {
+        document.getElementById("cryptoGrid").innerHTML = '<p class="muted">' + e.message + '</p>';
+    } finally {
+        hideLoader();
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    requireAuth(); initUserBadge();
+    loadAll();
+    setInterval(loadAll, 60000);
+});
+</script>
+</body>
+</html>

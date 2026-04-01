@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Trending - Smart Data Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <style>
+        .category-bar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:24px; }
+        .cat-btn { padding:6px 18px; border-radius:20px; border:1px solid #38bdf8; background:transparent; color:#38bdf8; cursor:pointer; font-size:13px; transition:all .2s; }
+        .cat-btn.active, .cat-btn:hover { background:#38bdf8; color:#0f172a; }
+        .news-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; }
+        .news-card { background:#1e293b; border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+        .news-card img { width:100%; height:160px; object-fit:cover; background:#0f172a; }
+        .news-card-body { padding:16px; flex:1; display:flex; flex-direction:column; gap:8px; }
+        .news-source { font-size:11px; color:#38bdf8; text-transform:uppercase; letter-spacing:1px; }
+        .news-title { font-size:14px; color:#e5e7eb; font-weight:600; line-height:1.4; }
+        .news-desc { font-size:12px; color:#9ca3af; line-height:1.5; flex:1; }
+        .news-link { font-size:12px; color:#38bdf8; text-decoration:none; margin-top:auto; }
+        .news-link:hover { text-decoration:underline; }
+        .no-image { width:100%; height:160px; background:#0f172a; display:flex; align-items:center; justify-content:center; color:#374151; font-size:20px; }
+    </style>
+</head>
+<body>
+<div id="globalLoader" class="loader-overlay"><div class="loader"></div></div>
+
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="sidebar-logo"><div class="sidebar-logo-pill"></div>Smart Data Dashboard</div>
+        <nav class="sidebar-menu">
+            <a class="sidebar-link" href="trending.html"><span class="icon"></span>Trending</a>
+    <a class="sidebar-link" href="weather.html"><span class="icon"></span>Weather</a>
+    <a class="sidebar-link" href="movies.html"><span class="icon"></span>Movies</a>
+            <a class="sidebar-link" href="crypto.html"><span class="icon"></span>Crypto</a>
+            <a class="sidebar-link" href="metals.html"><span class="icon"></span>Metals</a>
+            <a class="sidebar-link" href="stocks.html"><span class="icon"></span>Stocks</a>
+            <a class="sidebar-link" href="mutualfunds.html"><span class="icon"></span>Mutual Funds</a>
+            <a class="sidebar-link" href="currency.html"><span class="icon"></span>Currency</a>
+            <a class="sidebar-link" href="fuel.html"><span class="icon"></span>Fuel Prices</a>
+            <a class="sidebar-link" href="budget.html"><span class="icon"></span>Budget</a>
+            <a class="sidebar-link" href="sports.html"><span class="icon"></span>Sports</a>
+                        <a class="sidebar-link" href="posts.html"><span class="icon"></span>Posts</a>
+            <a class="sidebar-link" href="profile.html"><span class="icon"></span>Profile</a>
+            </nav>
+        <div class="sidebar-footer">
+            <div>Live workspace</div>
+            <div class="sidebar-logout" id="sidebarLogout">Log out</div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <div class="topbar-title">Trending Now</div>
+                <div class="topbar-subtitle">Real-time top headlines across categories</div>
+            </div>
+            <div class="topbar-user">
+                <div class="avatar" id="topbarAvatar">U</div>
+                <div class="avatar-label" id="topbarUserName">User</div>
+            </div>
+        </header>
+
+        <div class="category-bar">
+            <button class="cat-btn active" data-cat="technology">Technology</button>
+            <button class="cat-btn" data-cat="entertainment">Entertainment</button>
+            <button class="cat-btn" data-cat="sports">Sports</button>
+            <button class="cat-btn" data-cat="business">Business</button>
+            <button class="cat-btn" data-cat="health">Health</button>
+            <button class="cat-btn" data-cat="science">Science</button>
+        </div>
+
+        <div class="news-grid" id="newsGrid">
+            <p class="muted">Loading...</p>
+        </div>
+    </main>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script>
+    let currentCategory = "technology";
+
+    async function loadNews(category) {
+        currentCategory = category;
+        showLoader();
+        try {
+            const data = await apiRequest(`/api/trending?category=${category}`);
+            const grid = document.getElementById("newsGrid");
+            grid.innerHTML = "";
+            if (!data.articles.length) {
+                grid.innerHTML = '<p class="muted">No articles found.</p>';
+                return;
+            }
+            data.articles.forEach(a => {
+                const card = document.createElement("div");
+                card.className = "news-card";
+                card.innerHTML = `
+                    ${a.image ? `<img src="${a.image}" alt="" onerror="this.parentNode.querySelector('.no-image').style.display='flex';this.style.display='none'">` : ''}
+                    <div class="no-image" style="display:${a.image ? 'none' : 'flex'}">"deg</div>
+                    <div class="news-card-body">
+                        <div class="news-source">${a.source}</div>
+                        <div class="news-title">${a.title}</div>
+                        <div class="news-desc">${a.description || ""}</div>
+                        <a class="news-link" href="${a.url}" target="_blank">Read full article a+'</a>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        } catch(err) {
+            document.getElementById("newsGrid").innerHTML = `<p class="muted">Failed to load: ${err.message}</p>`;
+        } finally {
+            hideLoader();
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        requireAuth();
+        initUserBadge();
+        document.querySelectorAll(".cat-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                loadNews(btn.dataset.cat);
+            });
+        });
+        loadNews("technology");
+    });
+</script>
+</body>
+</html>
