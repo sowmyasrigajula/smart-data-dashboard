@@ -25,7 +25,7 @@ class Config:
     DB_USER = os.environ.get("DB_USER", "root")
     DB_PASSWORD = os.environ.get("DB_PASSWORD", "")
     DB_NAME = os.environ.get("DB_NAME", "smart_data_dashboard")
-    DB_PORT = int(os.environ.get("DB_PORT", "3306"))
+    DB_PORT = int(os.environ.get("DB_PORT") or "3306")
 
 
 config = Config()
